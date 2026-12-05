@@ -195,7 +195,7 @@ function openExit(row) {
   element('person').value = String(index);
   updatePersonFields();
   element('message').textContent = 'Firma para registrar la salida.';
-  element('signature-panel').scrollIntoView({block: 'nearest'});
+  element('signature').focus({preventScroll: true});
 }
 
 function samePerson(first, second) {
@@ -209,6 +209,7 @@ function updatePersonFields() {
   element('exit-action').hidden = movementChoice !== 'salida';
   element('add-person').hidden = movementChoice !== 'entrada';
   element('visit-details').hidden = movementChoice !== 'entrada';
+  element('visit-details').open = false;
   element('internal-company-label').hidden = activePanel !== 'Internos' || movementChoice !== 'entrada';
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
@@ -331,4 +332,14 @@ if (!management) {
   }).catch(error => {
     document.querySelector('header > p').textContent = error.message;
   });
+}
+
+if (management && window.frameElement && typeof ResizeObserver === 'function') {
+  const panel = document.querySelector('main');
+  const fitFrame = () => {
+    const styles = getComputedStyle(document.body);
+    const padding = parseFloat(styles.paddingTop) + parseFloat(styles.paddingBottom);
+    window.frameElement.style.height = Math.ceil(panel.getBoundingClientRect().height + padding + 2) + 'px';
+  };
+  new ResizeObserver(fitFrame).observe(panel);
 }
