@@ -20,6 +20,7 @@ legend{font-weight:750;padding:0 6px}label{display:grid;gap:6px;margin:10px 0;fo
 input,select{width:100%;background:#fff;color:inherit}.actions{display:flex;gap:8px}.actions button{flex:1}
 output{display:block;margin:12px 0;min-height:1.3em}h2{font-size:1.2rem;margin:0 0 12px}
 ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-bottom:1px solid #e3edeb}li:last-child{border:0}
+.person-choice{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.person-choice label{flex:1 1 200px;margin:0}.person-choice button{flex:0 0 auto}
 canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:#f9fbfb;margin:0 0 8px}
 @media(max-width:480px){nav{grid-template-columns:1fr 1fr}nav button:last-child{grid-column:span 2}}
 </style>
@@ -34,7 +35,10 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 <form id="movement">
 <fieldset id="person-panel">
 <legend id="person-title">Personal habitual</legend>
+<div class="person-choice">
 <label>Persona <select id="person"></select></label>
+<button id="add-person" type="button" class="secondary" aria-expanded="false" aria-controls="new-person">＋ Dar de alta</button>
+</div>
 <div id="new-person" hidden>
 <label>Nombre y apellidos <input id="new-name" maxlength="100"></label>
 <label id="internal-company-label">Empresa <select id="internal-company"><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
@@ -57,5 +61,5 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=4"></script>
+<script defer src="presencia.js?v=5"></script>
 </html>

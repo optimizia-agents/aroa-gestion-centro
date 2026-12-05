@@ -102,7 +102,7 @@ function showList(id, entries) {
   }));
 }
 
-const newPersonValue = 'alta';
+let addingPerson = false;
 let people = [];
 
 function loadPeople(selected = '') {
@@ -119,14 +119,17 @@ function loadPeople(selected = '') {
   }
   people = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const options = people.map((row, i) => new Option(row.name + ' · ' + row.company, String(i)));
-  element('person').replaceChildren(new Option('Selecciona una persona', ''), ...options,
-    new Option('＋ Dar de alta', newPersonValue));
-  element('person').value = selected || (people.length ? '' : newPersonValue);
+  element('person').replaceChildren(new Option('Selecciona una persona', ''), ...options);
+  element('person').value = selected;
+  addingPerson = false;
   updatePersonFields();
 }
 
 function updatePersonFields() {
-  const newPerson = element('person').value === newPersonValue;
+  const newPerson = addingPerson;
+  element('add-person').setAttribute('aria-expanded', String(newPerson));
+  element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
+  element('person').disabled = newPerson;
   element('new-person').hidden = !newPerson;
   element('movement').querySelector('[value="salida"]').disabled = newPerson;
   element('new-name').value = '';
@@ -136,6 +139,12 @@ function updatePersonFields() {
 }
 
 element('person').addEventListener('change', updatePersonFields);
+element('add-person').addEventListener('click', () => {
+  addingPerson = !addingPerson;
+  element('message').textContent = '';
+  updatePersonFields();
+  if (addingPerson) element('new-name').focus();
+});
 
 element('movement').addEventListener('submit', event => {
   event.preventDefault();
@@ -143,7 +152,7 @@ element('movement').addEventListener('submit', event => {
   const type = activePanel;
   const internal = type === 'Internos';
   const value = element('person').value;
-  const isNew = value === newPersonValue;
+  const isNew = addingPerson;
   const person = value === '' || isNew ? null : people[Number(value)];
   const name = isNew ? element('new-name').value.trim() : person?.name;
   const company = isNew ? element(internal ? 'internal-company' : 'company').value.trim() : person?.company;
