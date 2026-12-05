@@ -43,6 +43,9 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 #search-results{max-height:9rem;margin:0 0 8px;padding:2px}
 #search-results li{padding:3px 0;border:0}
 #search-results button{width:100%;text-align:left;color:#174c59;background:#f2f7f6;border-color:#c3d6d6}
+#management{grid-template-columns:minmax(0,1fr)}
+@media(min-width:650px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:649px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button:last-child{grid-column:auto}}
 </style>
 <main>
 <header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
@@ -50,6 +53,7 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 <button type="button" data-panel="Internos">Internos</button>
 <button type="button" data-panel="Externos">Externos</button>
 <button type="button" data-panel="Interior">Personas en el interior</button>
+<button type="button" data-panel="Historial">Historial</button>
 </nav>
 <div id="terminal" hidden>
 <div class="actions movement-choice" aria-label="Tipo de movimiento">
@@ -104,10 +108,10 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 <button type="button" id="next-person">Volver al registro</button>
 </section>
 <div id="management" hidden>
-<section><h2>Personas en el interior</h2><ul id="present"></ul></section>
-<section id="history-panel" hidden><h2>Historial</h2><button id="export" type="button">Descargar Excel</button><ul id="history"></ul></section>
+<section id="present-panel"><h2>Personas en el interior <span id="present-count"></span></h2><ul id="present"></ul></section>
+<section id="history-panel" hidden><h2>Historial</h2><button id="export" type="button">Descargar registro de presencia</button><ul id="history"></ul></section>
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=21"></script>
+<script defer src="presencia.js?v=22"></script>
 </html>

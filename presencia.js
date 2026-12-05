@@ -55,8 +55,11 @@ function selectPanel(panel) {
   activePanel = panel;
   chooseMovement('');
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
-  element('terminal').hidden = panel === 'Interior';
-  element('management').hidden = panel !== 'Interior';
+  const managementPanel = panel === 'Interior' || panel === 'Historial';
+  element('terminal').hidden = managementPanel;
+  element('management').hidden = !managementPanel;
+  element('present-panel').hidden = panel !== 'Interior';
+  historyPanel.hidden = panel !== 'Historial';
   const internal = panel === 'Internos';
   element('person-title').textContent = internal ? 'Personal habitual' : 'Visitas y contratistas';
   element('internal-company-label').hidden = !internal;
@@ -129,18 +132,22 @@ function timeOf(timestamp) {
 }
 
 function render() {
-  if (!management || activePanel !== 'Interior') return;
+  if (!management || !['Interior', 'Historial'].includes(activePanel)) return;
   const records = readRecords();
-  const present = records.filter(row => !row.exit && !row.correction && !row.annulledAt);
-  showList('present', present.map(row => row.name + ' · ' + row.type));
-  present.forEach((row, index) => {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'secondary';
-    button.textContent = 'Registrar salida';
-    button.addEventListener('click', () => openExit(row));
-    element('present').children[index].append(' ', button);
-  });
+  if (activePanel === 'Interior') {
+    const present = records.filter(row => !row.exit && !row.correction && !row.annulledAt);
+    element('present-count').textContent = '· ' + present.length;
+    showList('present', present.map(row => [row.name, row.company, row.type, 'Entrada ' + timeOf(row.entry)].filter(Boolean).join(' · ')));
+    present.forEach((row, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = 'Registrar salida';
+      button.addEventListener('click', () => openExit(row));
+      element('present').children[index].append(' ', button);
+    });
+    return;
+  }
   const reversed = records.slice().reverse();
   showList('history', reversed.map(row => {
     const exit = row.annulledAt ? 'Entrada anulada' : row.exit ? timeOf(row.exit) : row.correction ? 'Salida omitida · anotada ' + dateOf(row.correction) + ' ' + timeOf(row.correction) : 'Salida pendiente';
@@ -386,7 +393,6 @@ if (!management) {
 } else {
   requestPresence('load').then(() => {
     element('preview-nav').hidden = false;
-    historyPanel.hidden = false;
     selectPanel('Interior');
   }).catch(error => {
     document.querySelector('header > p').textContent = error.message;
