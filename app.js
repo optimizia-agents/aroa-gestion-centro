@@ -1090,11 +1090,13 @@ window.addEventListener('message', async event => {
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
   if (operation === 'save') {
-   const {type, entry, name, company, identification, escort, badge, signature, isNew, correctPending} = movement || {};
+   const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
        !name.trim() || name.length > 100 || typeof company !== 'string' || !company.trim() || company.length > 100 ||
        typeof escort !== 'string' || escort.length > 100 || typeof badge !== 'string' || badge.length > 40 ||
        typeof identification !== 'string' || identification.length > 35 ||
+       typeof vehicle !== 'string' || vehicle.length > 20 || typeof host !== 'string' || host.length > 100 ||
+       !['', 'Sí', 'No'].includes(leaflet) ||
        (type === 'Internos' && !internalCompanies.includes(company)) ||
        ((typeof signature !== 'string' || signature.length > 60000 ||
        !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(signature)))) {
@@ -1115,7 +1117,7 @@ window.addEventListener('message', async event => {
     current.correction = now;
    }
    if (entry) {
-    records.push({type, name, company, identification, escort, badge, entry: now, entrySignature: signature || ''});
+    records.push({type, name, company, identification, escort, badge, vehicle, host, leaflet, entry: now, entrySignature: signature || ''});
     if (isNew || type === 'Internos') {
      const provider = providers.find(item => companyKey(item) === companyKey(company));
      const group = type === 'Internos' ? INTERNAL_CONTACTS_KEY :
@@ -1134,6 +1136,11 @@ window.addEventListener('message', async event => {
     if (type === 'Externos') {
      if (!current.escort && escort) current.escort = escort;
      if (!current.badge && badge) current.badge = badge;
+     if (!current.vehicle && vehicle) current.vehicle = vehicle;
+    }
+    if (type === 'Internos') {
+     if (!current.host && host) current.host = host;
+     if (!current.leaflet && leaflet) current.leaflet = leaflet;
     }
     current.exitSignature = signature || '';
    }

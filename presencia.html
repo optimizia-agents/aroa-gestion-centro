@@ -46,9 +46,14 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 
 <label id="external-company-label" hidden>Empresa <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
 </div>
-<div id="visit-details">
+<div id="visit-details" aria-label="Datos opcionales del acceso">
 <label id="escort-label" hidden>Acompañante <input id="escort" maxlength="100"></label>
 <label id="badge-label" hidden>Distintivo <input id="badge" maxlength="40"></label>
+<label id="vehicle-label" hidden>Matrícula del vehículo <input id="vehicle" maxlength="20"></label>
+<label id="host-label" hidden>A quién visita <input id="host" maxlength="100"></label>
+<label id="leaflet-label" hidden>Recibido tríptico
+<select id="leaflet"><option value="">Sin indicar</option><option>Sí</option><option>No</option></select>
+</label>
 </div>
 </fieldset>
 <fieldset id="signature-panel">
@@ -66,5 +71,5 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=8"></script>
+<script defer src="presencia.js?v=9"></script>
 </html>

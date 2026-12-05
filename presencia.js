@@ -57,6 +57,9 @@ function selectPanel(panel) {
   element('external-company-label').hidden = internal;
   element('escort-label').hidden = internal;
   element('badge-label').hidden = internal;
+  element('vehicle-label').hidden = internal;
+  element('host-label').hidden = !internal;
+  element('leaflet-label').hidden = !internal;
   element('identification-label').textContent = internal ? 'DNI' : 'DNI o pasaporte';
   if (panel !== 'Interior') loadPeople();
   element('signature-panel').hidden = false;
@@ -158,6 +161,9 @@ function updatePersonFields() {
   element('new-name').value = '';
   element('identification').value = '';
   element('badge').value = '';
+  element('vehicle').value = '';
+  element('host').value = '';
+  element('leaflet').value = '';
   element('company').value = '';
   element('escort').value = '';
   clearSignature();
@@ -188,6 +194,9 @@ element('movement').addEventListener('submit', async event => {
   const identification = isNew ? element('identification').value.trim() : person?.identification || '';
   const escort = internal ? '' : element('escort').value.trim();
   const badge = internal ? '' : element('badge').value.trim();
+  const vehicle = internal ? '' : element('vehicle').value.trim();
+  const host = internal ? element('host').value.trim() : '';
+  const leaflet = internal ? element('leaflet').value : '';
   const entry = event.submitter.value === 'entrada';
   const message = element('message');
   if (!name || !company) {
@@ -209,7 +218,7 @@ element('movement').addEventListener('submit', async event => {
   const buttons = [...event.target.querySelectorAll('button[type="submit"],button[value]')];
   for (const button of buttons) button.disabled = true;
   try {
-    await requestPresence('save', {type, entry, name, company, identification, escort, badge, signature, isNew,
+    await requestPresence('save', {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew,
       correctPending: shouldCorrect ? current.entry : ''});
     message.textContent = entry ? 'Entrada registrada.' : 'Salida registrada.';
     loadPeople();
@@ -232,8 +241,8 @@ element('export').addEventListener('click', () => {
     const date = dateOf(row.entry);
     const start = timeOf(row.entry);
     const end = timeOf(row.exit);
-    if (row.type === 'Internos') internals.push([date, row.name, row.identification || '', row.company, '', start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '', '']);
-    else externals.push([row.badge || '', date, row.name, row.identification || '', row.company, '', row.escort, start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '']);
+    if (row.type === 'Internos') internals.push([date, row.name, row.identification || '', row.company, row.host || '', start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '', row.leaflet || '']);
+    else externals.push([row.badge || '', date, row.name, row.identification || '', row.company, row.vehicle || '', row.escort, start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '']);
   }
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(internals), '1316.02 Internos');
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(externals), '1316.01 Externos');
