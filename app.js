@@ -1077,7 +1077,7 @@ window.addEventListener('message', async event => {
  const frame = document.getElementById('presence-frame');
  if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
  const {request, operation, movement} = event.data || {};
- if (!request || !['load', 'save'].includes(operation)) return;
+ if (!request || !['load', 'save', 'annul', 'restore'].includes(operation)) return;
  const respond = data => event.source.postMessage({presenceReply: request, ...data}, location.origin);
  try {
   if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
@@ -1090,6 +1090,26 @@ window.addEventListener('message', async event => {
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
   let savedAt;
+  if (operation === 'annul' || operation === 'restore') {
+   const payload = structuredClone(doc.value);
+   const target = movement || {};
+   const matches = (payload.presenceRecords || []).filter(row => row.entry === target.entry &&
+    row.type === target.type && row.name === target.name && row.company === target.company &&
+    !row.exit && !row.correction && Boolean(row.annulledAt) === (operation === 'restore'));
+   if (matches.length !== 1) throw new Error('No se pudo identificar una única entrada pendiente.');
+   if (operation === 'restore') {
+    const alreadyPresent = payload.presenceRecords.some(row => row.type === target.type &&
+     row.name === target.name && row.company === target.company && !row.exit && !row.correction && !row.annulledAt);
+    if (alreadyPresent) throw new Error('Ya hay otra entrada abierta para esta persona.');
+    delete matches[0].annulledAt;
+   } else {
+    matches[0].annulledAt = new Date().toISOString();
+   }
+   payload.updated = new Date().toISOString();
+   payload.lastMutation = crypto.randomUUID();
+   doc = await writeDocument('appState', 'main', payload, doc.revision, false);
+   applyConfirmedDocument(doc);
+  }
   if (operation === 'save') {
    const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
@@ -1107,7 +1127,7 @@ window.addEventListener('message', async event => {
    const contacts = payload.providerContacts ||= {};
    const records = payload.presenceRecords ||= [];
    const open = records.filter(row => row.type === type && key(row.name) === key(name) &&
-    companyKey(row.company) === companyKey(company) && !row.exit && !row.correction);
+    companyKey(row.company) === companyKey(company) && !row.exit && !row.correction && !row.annulledAt);
    if (open.length > 1) throw new Error('Hay varias entradas abiertas para esta persona.');
    const current = open[0];
    const now = new Date().toISOString();

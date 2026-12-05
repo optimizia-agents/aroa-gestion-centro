@@ -117,11 +117,31 @@ function timeOf(timestamp) {
 function render() {
   if (!management || activePanel !== 'Interior') return;
   const records = readRecords();
-  showList('present', records.filter(row => !row.exit && !row.correction).map(row => row.name + ' · ' + row.type));
-  showList('history', records.slice().reverse().map(row => {
-    const exit = row.exit ? timeOf(row.exit) : row.correction ? 'Salida omitida · anotada ' + dateOf(row.correction) + ' ' + timeOf(row.correction) : 'Salida pendiente';
+  showList('present', records.filter(row => !row.exit && !row.correction && !row.annulledAt).map(row => row.name + ' · ' + row.type));
+  const reversed = records.slice().reverse();
+  showList('history', reversed.map(row => {
+    const exit = row.annulledAt ? 'Entrada anulada' : row.exit ? timeOf(row.exit) : row.correction ? 'Salida omitida · anotada ' + dateOf(row.correction) + ' ' + timeOf(row.correction) : 'Salida pendiente';
     return [row.name, row.type, dateOf(row.entry), timeOf(row.entry), exit].join(' · ');
   }));
+  reversed.forEach((row, index) => {
+    if (row.exit || row.correction) return;
+    const item = element('history').children[index];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = row.annulledAt ? 'Restaurar entrada' : 'Anular entrada';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await requestPresence(row.annulledAt ? 'restore' : 'annul', {entry: row.entry, type: row.type, name: row.name, company: row.company});
+        render();
+      } catch (error) {
+        button.disabled = false;
+        window.alert(error.message);
+      }
+    });
+    item.append(' ', button);
+  });
 }
 
 function showList(id, entries) {
@@ -227,7 +247,7 @@ element('movement').addEventListener('submit', async event => {
   const signature = canvas.toDataURL();
   const records = readRecords();
   const pending = records.filter(row => row.type === type && row.name.toLowerCase() === name.toLowerCase() && row.company.toLowerCase() === company.toLowerCase() &&
-    !row.exit && !row.correction);
+    !row.exit && !row.correction && !row.annulledAt);
   const current = pending[0];
   const shouldCorrect = entry && current && internal && dateOf(current.entry) !== dateOf(new Date());
   if (shouldCorrect && !confirm('Quedó una salida pendiente. Se anotará al confirmar tu entrada.')) return;
@@ -254,7 +274,7 @@ element('export').addEventListener('click', () => {
   const book = XLSX.utils.book_new();
   const internals = [['Día', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
   const externals = [['Distintivo', 'Fecha', 'Nombre', 'Nº identificación', 'Empresa', 'Matrícula', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
-  for (const row of records) {
+  for (const row of records.filter(row => !row.annulledAt)) {
     const date = dateOf(row.entry);
     const start = timeOf(row.entry);
     const end = timeOf(row.exit);
