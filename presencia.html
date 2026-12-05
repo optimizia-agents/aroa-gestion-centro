@@ -25,7 +25,7 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 @media(max-width:480px){nav{grid-template-columns:1fr 1fr}nav button:last-child{grid-column:span 2}}
 </style>
 <main>
-<header><h1>Registro de presencia</h1><p>Modo de prueba · usa solo datos ficticios</p></header>
+<header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
 <nav id="preview-nav" aria-label="Registro de presencia" hidden>
 <button type="button" data-panel="Internos">Internos</button>
 <button type="button" data-panel="Externos">Externos</button>
@@ -43,12 +43,12 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 <div id="new-person" hidden>
 <label>Nombre y apellidos <input id="new-name" maxlength="100"></label>
 
-<label id="external-company-label" hidden>Empresa <input id="company" maxlength="100"></label>
+<label id="external-company-label" hidden>Empresa <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
 </div>
 <label id="escort-label" hidden>Acompañante <input id="escort" maxlength="100"></label>
 </fieldset>
 <fieldset id="signature-panel">
-<legend>Firma de externos</legend>
+<legend>Firma</legend>
 <canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
 <button id="clear-signature" class="secondary" type="button">Borrar firma</button>
 </fieldset>
@@ -58,9 +58,9 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 <div id="management" hidden>
 <section><h2>Personas en el interior</h2><ul id="present"></ul></section>
-<section id="history-panel" hidden><h2>Historial</h2><button id="export" type="button">Descargar Excel de prueba</button><ul id="history"></ul></section>
+<section id="history-panel" hidden><h2>Historial</h2><button id="export" type="button">Descargar Excel</button><ul id="history"></ul></section>
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=6"></script>
+<script defer src="presencia.js?v=7"></script>
 </html>

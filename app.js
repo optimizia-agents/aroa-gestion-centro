@@ -1072,3 +1072,85 @@ window.addEventListener('beforeunload',event=>{
 });
 
 async function deletePendingEditor(){if(editorBusy)return;if(pendingEditorIndex>=0&&confirm('¿Quieres eliminar este seguimiento? Esta acción no se puede deshacer.'))return commitEditor('pending',pendingEditorIndex,null,'pending-editor',closePendingEditor,true)}
+
+window.addEventListener('message', async event => {
+ const frame = document.getElementById('presence-frame');
+ if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
+ const {request, operation, movement} = event.data || {};
+ if (!request || !['load', 'save'].includes(operation)) return;
+ const respond = data => event.source.postMessage({presenceReply: request, ...data}, location.origin);
+ try {
+  if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
+   throw new Error('Inicia sesión en la web para acceder al registro.');
+  }
+  let doc = await readDocument('appState', 'main');
+  if (!doc?.revision) throw new Error('No se pudo abrir el registro en Firebase.');
+  const providers = purchaseProviderOptions();
+  const key = value => String(value || '').trim().toLocaleLowerCase('es');
+  const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
+  if (operation === 'save') {
+   const {type, entry, name, company, escort, signature, isNew, correctPending} = movement || {};
+   if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
+       !name.trim() || name.length > 100 || typeof company !== 'string' || !company.trim() || company.length > 100 ||
+       typeof escort !== 'string' || escort.length > 100 ||
+       (type === 'Internos' && !internalCompanies.includes(company)) ||
+       ((typeof signature !== 'string' || signature.length > 60000 ||
+       !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(signature)))) {
+    throw new Error('Revisa los datos del registro y la firma.');
+   }
+   const payload = structuredClone(doc.value);
+   const contacts = payload.providerContacts ||= {};
+   const records = payload.presenceRecords ||= [];
+   const open = records.filter(row => row.type === type && key(row.name) === key(name) &&
+    companyKey(row.company) === companyKey(company) && !row.exit && !row.correction);
+   if (open.length > 1) throw new Error('Hay varias entradas abiertas para esta persona.');
+   const current = open[0];
+   const now = new Date().toISOString();
+   const localDay = value => new Date(value).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'});
+   if (entry && current) {
+    if (type !== 'Internos' || localDay(current.entry) === localDay(now)) throw new Error('Ya hay una entrada abierta.');
+    if (correctPending !== current.entry) throw new Error('La entrada pendiente ha cambiado. Actualiza el registro.');
+    current.correction = now;
+   }
+   if (entry) {
+    records.push({type, name, company, escort, entry: now, entrySignature: signature || ''});
+    if (isNew || type === 'Internos') {
+     const provider = providers.find(item => companyKey(item) === companyKey(company));
+     const group = type === 'Internos' ? INTERNAL_CONTACTS_KEY :
+      provider && (Object.keys(contacts).find(item => companyKey(item) === companyKey(provider)) || provider);
+     if (group) {
+      const people = contacts[group] ||= [];
+      const existing = people.find(person => key(person.name) === key(name) &&
+        (type === 'Externos' || !person.company || companyKey(person.company) === companyKey(company)));
+      if (!existing) people.push({id: crypto.randomUUID(), name, company, role: '', phone: '', email: ''});
+      else if (type === 'Internos' && !existing.company) existing.company = company;
+     }
+    }
+   } else {
+    if (!current) throw new Error('No hay una entrada abierta para esta persona.');
+    current.exit = now;
+    current.exitSignature = signature || '';
+   }
+   payload.updated = now;
+   payload.lastMutation = crypto.randomUUID();
+   doc = await writeDocument('appState', 'main', payload, doc.revision, false);
+   applyConfirmedDocument(doc);
+  }
+  const names = Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
+   (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
+    const internalCompany = internalCompanies.find(company => companyKey(company) === companyKey(
+     contact.company || group));
+    return {name: contact.name, company: internalCompany || (group === INTERNAL_CONTACTS_KEY ? '' : group),
+     type: group === INTERNAL_CONTACTS_KEY || internalCompany ? 'Internos' : 'Externos'};
+   }));
+  respond({records: doc.value.presenceRecords || [], names, providers});
+ } catch (error) {
+  respond({error: error.message === 'CONFLICT' ? 'El registro ha cambiado. Actualiza e inténtalo de nuevo.' : error.message});
+ }
+});
+
+document.getElementById('presence-nav')?.addEventListener('click', () => {
+ const frame = document.getElementById('presence-frame');
+ if (frame && firebaseUser) frame.src = frame.dataset.source;
+});

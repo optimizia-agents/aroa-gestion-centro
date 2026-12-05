@@ -5,10 +5,32 @@ function companyName(company) {
   return company;
 }
 
-const storageKey = 'fuenlabrada-presencia-prueba-v1';
-const management = new URLSearchParams(location.search).has('gestion');
-const localPreview = new URLSearchParams(location.search).has('prueba') ||
-  location.protocol === 'file:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+const management = window.parent !== window;
+let sharedRecords = [];
+let directoryNames = [];
+let saving = false;
+
+function requestPresence(operation, movement) {
+  return new Promise((resolve, reject) => {
+    const request = crypto.randomUUID();
+    const listener = event => {
+      if (event.origin !== location.origin || event.source !== parent || event.data?.presenceReply !== request) return;
+      clearTimeout(timer);
+      removeEventListener('message', listener);
+      if (event.data.error) return reject(new Error(event.data.error));
+      sharedRecords = event.data.records;
+      directoryNames = event.data.names;
+      element('providers').replaceChildren(...event.data.providers.map(name => new Option(name, name)));
+      resolve();
+    };
+    const timer = setTimeout(() => {
+      removeEventListener('message', listener);
+      reject(new Error('Firebase no ha confirmado el registro. Comprueba el historial antes de reintentar.'));
+    }, 20000);
+    addEventListener('message', listener);
+    parent.postMessage({request, operation, movement}, location.origin);
+  });
+}
 
 const tabs = document.querySelectorAll('[data-panel]');
 const canvas = element('signature');
@@ -35,7 +57,7 @@ function selectPanel(panel) {
   element('external-company-label').hidden = internal;
   element('escort-label').hidden = internal;
   if (panel !== 'Interior') loadPeople();
-  element('signature-panel').hidden = internal;
+  element('signature-panel').hidden = false;
   element('message').textContent = '';
   clearSignature();
   render();
@@ -72,8 +94,7 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 element('clear-signature').addEventListener('click', clearSignature);
 
 function readRecords() {
-  return JSON.parse(localStorage.getItem(storageKey) || '[]').map(row =>
-    row.type === 'Internos' ? {...row, company: companyName(row.company)} : row);
+  return sharedRecords;
 }
 
 function dateOf(timestamp) {
@@ -85,7 +106,7 @@ function timeOf(timestamp) {
 }
 
 function render() {
-  if (!localPreview || activePanel !== 'Interior') return;
+  if (!management || activePanel !== 'Interior') return;
   const records = readRecords();
   showList('present', records.filter(row => !row.exit && !row.correction).map(row => row.name + ' · ' + row.type));
   showList('history', records.slice().reverse().map(row => {
@@ -107,21 +128,18 @@ let people = [];
 
 function loadPeople(selected = '') {
   const internal = activePanel === 'Internos';
-  const examples = internal ? [
-    {name: 'Persona de prueba CM', company: companyName('CM')},
-    {name: 'Persona de prueba CVA', company: companyName('CVA')}
-  ] : [];
   const records = readRecords().filter(row => row.type === activePanel);
+  const contacts = directoryNames.filter(row => row.type === activePanel);
   const unique = new Map();
-  for (const row of [...examples, ...records]) {
+  for (const row of [...contacts, ...records]) {
     const key = JSON.stringify([row.name.toLowerCase(), row.company.toLowerCase()]);
     unique.set(key, row);
   }
   const companyFilter = internal ? element('internal-company').value : '';
   people = [...unique.values()]
-    .filter(row => !companyFilter || row.company === companyFilter)
+    .filter(row => !companyFilter || !row.company || row.company === companyFilter)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  const options = people.map((row, i) => new Option(row.name + ' · ' + row.company, String(i)));
+  const options = people.map((row, i) => new Option(row.company ? row.name + ' · ' + row.company : row.name, String(i)));
   element('person').replaceChildren(new Option('Selecciona una persona', ''), ...options);
   element('person').value = selected;
   addingPerson = false;
@@ -153,16 +171,16 @@ element('add-person').addEventListener('click', () => {
   if (addingPerson) element('new-name').focus();
 });
 
-element('movement').addEventListener('submit', event => {
+element('movement').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!localPreview || activePanel === 'Interior') return;
+  if (!management || saving || activePanel === 'Interior') return;
   const type = activePanel;
   const internal = type === 'Internos';
   const value = element('person').value;
   const isNew = addingPerson;
   const person = value === '' || isNew ? null : people[Number(value)];
   const name = isNew ? element('new-name').value.trim() : person?.name;
-  const company = isNew ? element(internal ? 'internal-company' : 'company').value.trim() : person?.company;
+  const company = isNew ? element(internal ? 'internal-company' : 'company').value.trim() : (person?.company || (internal ? element('internal-company').value : ''));
   const escort = internal ? '' : element('escort').value.trim();
   const entry = event.submitter.value === 'entrada';
   const message = element('message');
@@ -170,48 +188,36 @@ element('movement').addEventListener('submit', event => {
     message.textContent = isNew ? 'Completa el nombre y selecciona una empresa.' : 'Selecciona una persona.';
     return;
   }
-  if (!internal && !signed) {
+  if (!signed) {
     message.textContent = 'Firma en el recuadro antes de guardar.';
     return;
   }
-  const signature = internal ? '' : canvas.toDataURL();
+  const signature = canvas.toDataURL();
   const records = readRecords();
   const pending = records.filter(row => row.type === type && row.name.toLowerCase() === name.toLowerCase() && row.company.toLowerCase() === company.toLowerCase() &&
     !row.exit && !row.correction);
-  if (pending.length > 1) {
-    message.textContent = 'Hay que verificar la ficha antes de registrar el movimiento.';
-    return;
-  }
   const current = pending[0];
-  const now = new Date().toISOString();
-  if (entry && current) {
-    if (dateOf(current.entry) === dateOf(now) || !internal) {
-      message.textContent = 'Ya hay una entrada abierta.';
-      return;
-    }
-    if (!confirm('Quedó una salida pendiente. Se anotará al confirmar tu entrada.')) return;
-    current.correction = now;
+  const shouldCorrect = entry && current && internal && dateOf(current.entry) !== dateOf(new Date());
+  if (shouldCorrect && !confirm('Quedó una salida pendiente. Se anotará al confirmar tu entrada.')) return;
+  saving = true;
+  const buttons = [...event.target.querySelectorAll('button[type="submit"],button[value]')];
+  for (const button of buttons) button.disabled = true;
+  try {
+    await requestPresence('save', {type, entry, name, company, escort, signature, isNew,
+      correctPending: shouldCorrect ? current.entry : ''});
+    message.textContent = entry ? 'Entrada registrada.' : 'Salida registrada.';
+    loadPeople();
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    saving = false;
+    for (const button of buttons) button.disabled = button.value === 'salida' && addingPerson;
   }
-  if (entry) {
-    records.push({type, name, company, escort, entry: now, entrySignature: signature});
-  } else if (current) {
-    current.exit = now;
-    current.exitSignature = signature;
-  } else {
-    message.textContent = 'No hay una entrada abierta para este nombre.';
-    return;
-  }
-  localStorage.setItem(storageKey, JSON.stringify(records));
-  message.textContent = (entry ? 'Entrada' : 'Salida') + ' registrada en la prueba a las ' + timeOf(now);
-  loadPeople();
-  const index = people.findIndex(row => row.name.toLowerCase() === name.toLowerCase() &&
-    row.company.toLowerCase() === company.toLowerCase());
-  if (index >= 0) element('person').value = String(index);
-  updatePersonFields();
+
 });
 
 element('export').addEventListener('click', () => {
-  if (!localPreview || !management) return;
+  if (!management) return;
   const records = readRecords();
   const book = XLSX.utils.book_new();
   const internals = [['Día', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
@@ -220,22 +226,22 @@ element('export').addEventListener('click', () => {
     const date = dateOf(row.entry);
     const start = timeOf(row.entry);
     const end = timeOf(row.exit);
-    if (row.type === 'Internos') internals.push([date, row.name, '', row.company, '', start, '', end, '', '']);
+    if (row.type === 'Internos') internals.push([date, row.name, '', row.company, '', start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '', '']);
     else externals.push(['', date, row.name, '', row.company, '', row.escort, start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '']);
   }
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(internals), '1316.02 Internos');
   XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(externals), '1316.01 Externos');
-  XLSX.writeFile(book, 'Presencia_Fuenlabrada_PRUEBA.xlsx');
+  XLSX.writeFile(book, 'Presencia_Fuenlabrada.xlsx');
 });
 
-window.addEventListener('storage', event => {
-  if (event.key === storageKey) render();
-});
-
-if (!localPreview) {
-  document.querySelector('header > p').textContent = 'El registro todavía no está habilitado.';
+if (!management) {
+  document.querySelector('header > p').textContent = 'Accede desde la aplicación de gestión del centro.';
 } else {
-  element('preview-nav').hidden = false;
-  historyPanel.hidden = !management;
-  selectPanel(management ? 'Interior' : 'Internos');
+  requestPresence('load').then(() => {
+    element('preview-nav').hidden = false;
+    historyPanel.hidden = false;
+    selectPanel('Interior');
+  }).catch(error => {
+    document.querySelector('header > p').textContent = error.message;
+  });
 }
