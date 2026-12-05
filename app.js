@@ -1090,10 +1090,11 @@ window.addEventListener('message', async event => {
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
   if (operation === 'save') {
-   const {type, entry, name, company, escort, signature, isNew, correctPending} = movement || {};
+   const {type, entry, name, company, identification, escort, badge, signature, isNew, correctPending} = movement || {};
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
        !name.trim() || name.length > 100 || typeof company !== 'string' || !company.trim() || company.length > 100 ||
-       typeof escort !== 'string' || escort.length > 100 ||
+       typeof escort !== 'string' || escort.length > 100 || typeof badge !== 'string' || badge.length > 40 ||
+       typeof identification !== 'string' || identification.length > 35 ||
        (type === 'Internos' && !internalCompanies.includes(company)) ||
        ((typeof signature !== 'string' || signature.length > 60000 ||
        !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(signature)))) {
@@ -1114,7 +1115,7 @@ window.addEventListener('message', async event => {
     current.correction = now;
    }
    if (entry) {
-    records.push({type, name, company, escort, entry: now, entrySignature: signature || ''});
+    records.push({type, name, company, identification, escort, badge, entry: now, entrySignature: signature || ''});
     if (isNew || type === 'Internos') {
      const provider = providers.find(item => companyKey(item) === companyKey(company));
      const group = type === 'Internos' ? INTERNAL_CONTACTS_KEY :
@@ -1123,13 +1124,17 @@ window.addEventListener('message', async event => {
       const people = contacts[group] ||= [];
       const existing = people.find(person => key(person.name) === key(name) &&
         (type === 'Externos' || !person.company || companyKey(person.company) === companyKey(company)));
-      if (!existing) people.push({id: crypto.randomUUID(), name, company, role: '', phone: '', email: ''});
+      if (!existing) people.push({id: crypto.randomUUID(), name, company, identification, role: '', phone: '', email: ''});
       else if (type === 'Internos' && !existing.company) existing.company = company;
      }
     }
    } else {
     if (!current) throw new Error('No hay una entrada abierta para esta persona.');
     current.exit = now;
+    if (type === 'Externos') {
+     if (!current.escort && escort) current.escort = escort;
+     if (!current.badge && badge) current.badge = badge;
+    }
     current.exitSignature = signature || '';
    }
    payload.updated = now;
@@ -1141,7 +1146,7 @@ window.addEventListener('message', async event => {
    (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
     const internalCompany = internalCompanies.find(company => companyKey(company) === companyKey(
      contact.company || group));
-    return {name: contact.name, company: internalCompany || (group === INTERNAL_CONTACTS_KEY ? '' : group),
+    return {name: contact.name, identification: contact.identification || '', company: internalCompany || (group === INTERNAL_CONTACTS_KEY ? '' : group),
      type: group === INTERNAL_CONTACTS_KEY || internalCompany ? 'Internos' : 'Externos'};
    }));
   respond({records: doc.value.presenceRecords || [], names, providers});

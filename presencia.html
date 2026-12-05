@@ -42,10 +42,14 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 <div id="new-person" hidden>
 <label>Nombre y apellidos <input id="new-name" maxlength="100"></label>
+<label><span id="identification-label">DNI</span><input id="identification" maxlength="35"></label>
 
 <label id="external-company-label" hidden>Empresa <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
 </div>
+<div id="visit-details">
 <label id="escort-label" hidden>Acompañante <input id="escort" maxlength="100"></label>
+<label id="badge-label" hidden>Distintivo <input id="badge" maxlength="40"></label>
+</div>
 </fieldset>
 <fieldset id="signature-panel">
 <legend>Firma</legend>
@@ -62,5 +66,5 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=7"></script>
+<script defer src="presencia.js?v=8"></script>
 </html>
