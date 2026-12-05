@@ -25,6 +25,7 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 @media(max-width:480px){nav{grid-template-columns:1fr 1fr}nav button:last-child{grid-column:span 2}}
 .confirmation{text-align:center;padding:clamp(24px,6vw,56px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.5rem,4vw,2.4rem)}
 .movement-choice{margin-bottom:18px}.movement-choice button[aria-pressed="true"]{color:white;background:#215b6b;border-color:#215b6b}
+.signature-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.signature-actions [type="submit"]{flex:1;min-width:150px}.signature-actions+output:empty{display:none}
 </style>
 <main>
 <header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
@@ -65,11 +66,14 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 <fieldset id="signature-panel">
 <legend>Firma</legend>
 <canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
+<div class="signature-actions">
 <button id="clear-signature" class="secondary" type="button">Borrar firma</button>
-</fieldset>
-<div class="actions"><button id="entry-action" value="entrada">Registrar entrada</button><button id="exit-action" value="salida" class="secondary">Registrar salida</button></div>
-</form>
+<button id="entry-action" type="submit" value="entrada">Guardar entrada</button>
+<button id="exit-action" type="submit" value="salida">Guardar salida</button>
+</div>
 <output id="message" aria-live="polite"></output>
+</fieldset>
+</form>
 </div>
 <section id="confirmation" class="confirmation" aria-live="polite" hidden>
 <h2 id="confirmation-title" tabindex="-1"></h2>
@@ -82,5 +86,5 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=16"></script>
+<script defer src="presencia.js?v=17"></script>
 </html>
