@@ -133,7 +133,7 @@ let people = [];
 
 function loadPeople(selected = '') {
   const internal = activePanel === 'Internos';
-  const records = readRecords().filter(row => row.type === activePanel);
+  const records = internal ? [] : readRecords().filter(row => row.type === activePanel);
   const contacts = directoryNames.filter(row => row.type === activePanel);
   const unique = new Map();
   for (const row of [...contacts, ...records]) {

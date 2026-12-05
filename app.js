@@ -1126,8 +1126,13 @@ window.addEventListener('message', async event => {
       const people = contacts[group] ||= [];
       const existing = people.find(person => key(person.name) === key(name) &&
         (type === 'Externos' || !person.company || companyKey(person.company) === companyKey(company)));
-      if (!existing) people.push({id: crypto.randomUUID(), name, company, identification, role: '', phone: '', email: ''});
-      else if (type === 'Internos' && !existing.company) existing.company = company;
+      if (!existing) {
+       people.push({id: crypto.randomUUID(), name, company, identification, role: '', phone: '', email: '',
+        ...(type === 'Internos' ? {presenceInternal: true} : {})});
+      } else if (type === 'Internos' && isNew) {
+       existing.company = company;
+       existing.presenceInternal = true;
+      }
      }
     }
    } else {
@@ -1153,10 +1158,12 @@ window.addEventListener('message', async event => {
    (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
     const internalCompany = internalCompanies.find(company => companyKey(company) === companyKey(
      contact.company || group));
-    return {name: contact.name, identification: contact.identification || '', company: internalCompany || (group === INTERNAL_CONTACTS_KEY ? '' : group),
-     type: group === INTERNAL_CONTACTS_KEY || internalCompany ? 'Internos' : 'Externos'};
+    const habitual = group === INTERNAL_CONTACTS_KEY && contact.presenceInternal === true && internalCompany;
+    return {name: contact.name, identification: contact.identification || '',
+     company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group),
+     type: habitual ? 'Internos' : 'Externos'};
    }));
-  respond({records: doc.value.presenceRecords || [], names, providers});
+  respond({records: doc.value.presenceRecords || [], names: names.filter(person => person.company), providers});
  } catch (error) {
   respond({error: error.message === 'CONFLICT' ? 'El registro ha cambiado. Actualiza e inténtalo de nuevo.' : error.message});
  }
