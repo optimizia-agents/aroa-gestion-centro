@@ -4,13 +4,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registro de presencia · Fuenlabrada</title>
 <style>
-*{box-sizing:border-box}body{margin:0;padding:24px;font:16px system-ui;color:#183442;background:#f5f8f7}main{max-width:920px;margin:auto}h1{margin-top:0}fieldset,section{margin:16px 0;padding:18px;border:1px solid #d5e2df;border-radius:12px;background:white}label{display:block;margin:10px 0}input,select,button{font:inherit;padding:10px;border-radius:7px;border:1px solid #aebfbd}button{background:#24576b;color:white;cursor:pointer;margin:4px}output{display:block;margin:12px 0}li{margin:8px 0}
-nav{display:flex;flex-wrap:wrap;gap:8px}nav[hidden]{display:none}nav button{min-height:44px}nav button[aria-pressed="true"]{background:#12384a;outline:2px solid #12384a;outline-offset:2px}
-canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:white}
+:root{color-scheme:light;font:16px system-ui,sans-serif;color:#173b48;background:#eef4f3}
+*{box-sizing:border-box}body{margin:0;padding:clamp(12px,3vw,32px)}main{max-width:900px;margin:auto}
+header{background:#163d4b;color:white;padding:22px 26px;border-radius:16px;margin-bottom:16px}
+h1{font-size:clamp(1.35rem,3vw,2rem);margin:0}header p{margin:6px 0 0;color:#d4e7e8}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+nav[hidden],[hidden]{display:none!important}
+button,input,select{font:inherit;border:1px solid #aebfbd;border-radius:9px;padding:12px}
+button{color:white;background:#225869;cursor:pointer;min-height:46px;font-weight:650}
+nav button,.secondary{color:#174c59;background:#fff;border-color:#c3d6d6}
+nav button[aria-pressed="true"]{color:white;background:#215b6b;border-color:#215b6b}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #cf7c38;outline-offset:2px}
+fieldset,section{margin:0 0 14px;padding:18px;border:1px solid #d5e2df;border-radius:14px;background:white}
+legend{font-weight:750;padding:0 6px}label{display:grid;gap:6px;margin:10px 0;font-weight:650}
+input,select{width:100%;background:#fff;color:inherit}.actions{display:flex;gap:8px}.actions button{flex:1}
+output{display:block;margin:12px 0;min-height:1.3em}h2{font-size:1.2rem;margin:0 0 12px}
+ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-bottom:1px solid #e3edeb}li:last-child{border:0}
+canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:#f9fbfb;margin:0 0 8px}
+@media(max-width:480px){nav{grid-template-columns:1fr 1fr}nav button:last-child{grid-column:span 2}}
 </style>
 <main>
-<h1>Registro de presencia</h1>
-<p>Prueba · usa solo datos ficticios</p>
+<header><h1>Registro de presencia</h1><p>Modo de prueba · usa solo datos ficticios</p></header>
 <nav id="preview-nav" aria-label="Registro de presencia" hidden>
 <button type="button" data-panel="Internos">Internos</button>
 <button type="button" data-panel="Externos">Externos</button>
@@ -18,14 +32,22 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </nav>
 <div id="terminal" hidden>
 <form id="movement">
-<fieldset id="internal"><legend>Personal habitual</legend><label>Nombre <select id="staff"><option value="Persona de prueba CM">Persona de prueba CM</option><option value="Persona de prueba CVA">Persona de prueba CVA</option></select></label></fieldset>
-<fieldset id="external" hidden disabled><legend>Datos de la visita</legend><label>Nombre <input id="visitor" maxlength="100"></label><label>Empresa <input id="company" maxlength="100"></label><label>Acompañante <input id="escort" maxlength="100"></label></fieldset>
+<fieldset id="person-panel">
+<legend id="person-title">Personal habitual</legend>
+<label>Persona <select id="person"></select></label>
+<div id="new-person" hidden>
+<label>Nombre y apellidos <input id="new-name" maxlength="100"></label>
+<label id="internal-company-label">Empresa <select id="internal-company"><option>CM</option><option>CVA</option></select></label>
+<label id="external-company-label" hidden>Empresa <input id="company" maxlength="100"></label>
+</div>
+<label id="escort-label" hidden>Acompañante <input id="escort" maxlength="100"></label>
+</fieldset>
 <fieldset id="signature-panel">
 <legend>Firma de externos</legend>
 <canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
-<button id="clear-signature" type="button">Borrar firma</button>
+<button id="clear-signature" class="secondary" type="button">Borrar firma</button>
 </fieldset>
-<button value="entrada">Entrada</button><button value="salida">Salida</button>
+<div class="actions"><button value="entrada">Registrar entrada</button><button value="salida" class="secondary">Registrar salida</button></div>
 </form>
 <output id="message" aria-live="polite"></output>
 </div>
@@ -35,5 +57,5 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=2"></script>
+<script defer src="presencia.js?v=3"></script>
 </html>
