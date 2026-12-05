@@ -267,7 +267,7 @@ function updatePersonFields() {
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
-  element('person-search-label').hidden = newPerson;
+  element('person-search-label').hidden = newPerson || activePanel !== 'Externos';
   if (newPerson) {
     element('search-feedback').hidden = true;
     element('search-results').hidden = true;
