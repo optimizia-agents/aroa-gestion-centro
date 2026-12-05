@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro de presencia · Fuenlabrada</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font:16px system-ui;color:#183442;background:#f5f8f7}main{max-width:920px;margin:auto}h1{margin-top:0}fieldset,section{margin:16px 0;padding:18px;border:1px solid #d5e2df;border-radius:12px;background:white}label{display:block;margin:10px 0}input,select,button{font:inherit;padding:10px;border-radius:7px;border:1px solid #aebfbd}button{background:#24576b;color:white;cursor:pointer;margin:4px}output{display:block;margin:12px 0}li{margin:8px 0}
+</style>
+<main>
+<h1>Registro de presencia</h1>
+<p>Prueba · usa solo datos ficticios</p>
+<nav id="preview-nav" hidden><a href="presencia.html?prueba">Pantalla de tablet</a> · <a href="presencia.html?gestion&amp;prueba">Pestaña de gestión</a></nav>
+<div id="terminal" hidden>
+<label>Tipo de registro <select id="type"><option>Internos</option><option>Externos</option></select></label>
+<form id="movement">
+<fieldset id="internal"><legend>Personal habitual</legend><label>Nombre <select id="staff"><option value="Persona de prueba CM">Persona de prueba CM</option><option value="Persona de prueba CVA">Persona de prueba CVA</option></select></label></fieldset>
+<fieldset id="external" hidden disabled><legend>Datos de la visita</legend><label>Nombre <input id="visitor" maxlength="100"></label><label>Empresa <input id="company" maxlength="100"></label><label>Acompañante <input id="escort" maxlength="100"></label></fieldset>
+<button value="entrada">Entrada</button><button value="salida">Salida</button>
+</form>
+<output id="message" aria-live="polite"></output>
+</div>
+<div id="management" hidden>
+<section><h2>Quién está dentro</h2><ul id="present"></ul></section>
+<section><h2>Historial</h2><button id="export" type="button">Descargar Excel de prueba</button><ul id="history"></ul></section>
+</div>
+</main>
+<script src="vendor-xlsx.full.min.js"></script>
+<script defer src="presencia.js"></script>
+</html>

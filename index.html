@@ -339,6 +339,7 @@
           <button class="nav-item" data-view="pending"><span>✅</span> Agenda de trabajo</button>
           <button class="nav-item" data-view="clients"><span>🤝</span> Gestiones con clientes</button>
           <button class="nav-item" data-view="cases"><span>🧩</span> Casos y acciones</button>
+          <button class="nav-item" data-view="presence" id="presence-nav"><span>↔</span> Registro de presencia</button>
           <button class="nav-item" data-view="applications"><span>🔗</span> Aplicaciones</button>
         </nav>
         <div class="sidebar-note"><span class="pulse"></span><div><strong>Datos guardados en Firebase</strong><small id="sync-time">Esperando sincronización</small></div></div>
@@ -416,6 +417,12 @@
           <div class="panel"><div class="panel-heading"><div><h3 id="client-heading">Todas las gestiones</h3><p>Seguimiento de gestiones registradas con clientes. Abre una gestión para consultar sus comentarios.</p></div><span class="count-pill" id="client-count"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de registros. Desplaza lateralmente para ver todas las columnas."><table id="clients-table"><thead><tr><th>Estado</th><th>N.º de cliente</th><th>Cliente</th><th>Contacto</th><th>Pendiente / decisión</th><th>Prioridad</th><th>Fecha objetivo</th><th>Actualización</th><th>Acciones</th></tr></thead><tbody id="client-table"></tbody></table></div></div>
         </section>
 
+        <section id="presence-view" class="view">
+          <div class="hero-row"><h2>Registro de presencia</h2></div>
+          <p>Vista previa con datos ficticios.</p>
+          <p><a href="presencia.html?prueba" target="_blank" rel="noopener">Abrir pantalla de tablet de prueba</a></p>
+          <iframe title="Gestión de presencia" loading="lazy" src="presencia.html?gestion&amp;prueba" style="width:100%;height:650px;border:0"></iframe>
+        </section>
         <section id="applications-view" class="view">
           <div class="hero-row"><div><h2>Aplicaciones</h2><p>Enlaces de trabajo habituales para abrirlos rápidamente desde aquí.</p></div><button class="primary" data-new-application>＋ Nueva aplicación</button></div>
           <div class="panel"><div class="panel-heading"><div><h3>Herramientas de trabajo</h3><p>Se abren en una pestaña nueva del navegador.</p></div><span class="count-pill" id="application-count"></span></div><div id="application-grid" class="application-grid" role="list" aria-label="Aplicaciones de trabajo"></div></div>
@@ -511,7 +518,7 @@
 <script>document.body.classList.add('auth-locked')</script>
 <div id="firebase-auth-fallback" class="auth-fallback" role="status" aria-live="polite"><div class="auth-fallback-card"><p class="eyebrow">ACCESO PRIVADO</p><h1>Entrar en Aroa Gestión</h1><p>La pantalla de acceso está tardando en cargar. Tus datos están protegidos y no se ha modificado nada.</p><p class="auth-fallback-status">Pulsa «Reintentar carga» para volver a preparar la aplicación.</p><button type="button" onclick="window.location.reload()">Reintentar carga</button></div></div>
 <script defer src="vendor-xlsx.full.min.js?v=20260918"></script>
-<script defer src="app.js?v=20261014-demo-safe-1"></script>
+<script defer src="app.js?v=20261205-presencia-1"></script>
 
 <style>
 .editor-grid [hidden]{display:none!important}
