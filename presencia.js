@@ -37,6 +37,7 @@ const canvas = element('signature');
 const ink = canvas.getContext('2d');
 const historyPanel = element('history-panel');
 let activePanel;
+let movementChoice = '';
 let pointer = null;
 let signed = false;
 let confirmationTimer;
@@ -51,8 +52,8 @@ function selectPanel(panel) {
   clearTimeout(confirmationTimer);
   element('confirmation').hidden = true;
   element('preview-nav').hidden = false;
-  directExit = false;
   activePanel = panel;
+  chooseMovement('');
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
   element('terminal').hidden = panel === 'Interior';
   element('management').hidden = panel !== 'Interior';
@@ -66,12 +67,24 @@ function selectPanel(panel) {
   element('host-label').hidden = !internal;
   element('leaflet-label').hidden = !internal;
   element('identification-label').textContent = internal ? 'DNI' : 'DNI o pasaporte';
-  if (panel !== 'Interior') loadPeople();
+  element('internal-company').value = '';
   element('signature-panel').hidden = false;
   element('message').textContent = '';
   clearSignature();
   render();
 }
+
+function chooseMovement(choice) {
+  movementChoice = choice;
+  element('choose-entry').setAttribute('aria-pressed', String(choice === 'entrada'));
+  element('choose-exit').setAttribute('aria-pressed', String(choice === 'salida'));
+  element('movement').hidden = !choice;
+  element('message').textContent = '';
+  if (choice) loadPeople();
+}
+
+element('choose-entry').addEventListener('click', () => chooseMovement('entrada'));
+element('choose-exit').addEventListener('click', () => chooseMovement('salida'));
 
 for (const tab of tabs) tab.addEventListener('click', () => selectPanel(tab.dataset.panel));
 
@@ -169,27 +182,28 @@ function loadPeople(selected = '') {
   const internal = activePanel === 'Internos';
   const records = internal ? [] : readRecords().filter(row => row.type === activePanel);
   const contacts = directoryNames.filter(row => row.type === activePanel);
+  const candidates = movementChoice === 'salida'
+    ? readRecords().filter(row => row.type === activePanel && !row.exit && !row.correction && !row.annulledAt)
+    : [...contacts, ...records];
   const unique = new Map();
-  for (const row of [...contacts, ...records]) {
+  for (const row of candidates) {
     const key = JSON.stringify([row.name.toLowerCase(), row.company.toLowerCase()]);
     unique.set(key, row);
   }
-  const companyFilter = internal ? element('internal-company').value : '';
+  const companyFilter = internal && movementChoice === 'entrada' ? element('internal-company').value : '';
   people = [...unique.values()]
     .filter(row => !companyFilter || !row.company || row.company === companyFilter)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const options = people.map((row, i) => new Option(row.company ? row.name + ' · ' + row.company : row.name, String(i)));
-  element('person').replaceChildren(new Option('Selecciona una persona', ''), ...options);
+  element('person').replaceChildren(new Option(people.length || movementChoice === 'entrada' ? 'Selecciona una persona' : 'No hay personas dentro', ''), ...options);
   element('person').value = selected;
   addingPerson = false;
   updatePersonFields();
 }
 
-let directExit = false;
-
 function openExit(row) {
-  if (row.type === 'Internos') element('internal-company').value = row.company;
   selectPanel(row.type);
+  chooseMovement('salida');
   let index = people.findIndex(person => samePerson(person, row));
   if (index < 0) {
     index = people.length;
@@ -197,7 +211,6 @@ function openExit(row) {
     people.push(row);
   }
   element('person').value = String(index);
-  directExit = true;
   updatePersonFields();
   element('message').textContent = 'Firma para registrar la salida.';
   element('signature-panel').scrollIntoView({block: 'nearest'});
@@ -210,12 +223,16 @@ function samePerson(first, second) {
 
 function updatePersonFields() {
   const newPerson = addingPerson;
-  element('entry-action').hidden = directExit;
+  element('entry-action').hidden = movementChoice !== 'entrada';
+  element('exit-action').hidden = movementChoice !== 'salida';
+  element('add-person').hidden = movementChoice !== 'entrada';
+  element('visit-details').hidden = movementChoice !== 'entrada';
+  element('internal-company-label').hidden = activePanel !== 'Internos' || movementChoice !== 'entrada';
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
   element('new-person').hidden = !newPerson;
-  element('movement').querySelector('[value="salida"]').disabled = newPerson;
+  element('exit-action').disabled = !element('person').value;
   element('new-name').value = '';
   element('identification').value = '';
   element('badge').value = '';
@@ -228,16 +245,13 @@ function updatePersonFields() {
 }
 
 element('internal-company').addEventListener('change', () => {
-  directExit = false;
   if (!addingPerson) loadPeople();
 });
 
 element('person').addEventListener('change', () => {
-  directExit = false;
   updatePersonFields();
 });
 element('add-person').addEventListener('click', () => {
-  directExit = false;
   addingPerson = !addingPerson;
   element('message').textContent = '';
   updatePersonFields();
@@ -259,7 +273,7 @@ element('next-person').addEventListener('click', () => selectPanel(activePanel))
 
 element('movement').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!management || saving || activePanel === 'Interior') return;
+  if (!management || saving || activePanel === 'Interior' || !movementChoice || event.submitter?.value !== movementChoice) return;
   const type = activePanel;
   const internal = type === 'Internos';
   const value = element('person').value;
@@ -302,7 +316,7 @@ element('movement').addEventListener('submit', async event => {
     message.textContent = error.message;
   } finally {
     saving = false;
-    for (const button of buttons) button.disabled = button.value === 'salida' && addingPerson;
+    for (const button of buttons) button.disabled = button.value === 'salida' && !element('person').value;
   }
 
 });

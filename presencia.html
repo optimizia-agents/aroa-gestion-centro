@@ -24,6 +24,7 @@ ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-bottom:1px solid 
 canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:#f9fbfb;margin:0 0 8px}
 @media(max-width:480px){nav{grid-template-columns:1fr 1fr}nav button:last-child{grid-column:span 2}}
 .confirmation{text-align:center;padding:clamp(24px,6vw,56px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.5rem,4vw,2.4rem)}
+.movement-choice{margin-bottom:18px}.movement-choice button[aria-pressed="true"]{color:white;background:#215b6b;border-color:#215b6b}
 </style>
 <main>
 <header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
@@ -33,7 +34,11 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 <button type="button" data-panel="Interior">Personas en el interior</button>
 </nav>
 <div id="terminal" hidden>
-<form id="movement">
+<div class="actions movement-choice" aria-label="Tipo de movimiento">
+<button id="choose-entry" type="button" class="secondary" aria-pressed="false">Entrada</button>
+<button id="choose-exit" type="button" class="secondary" aria-pressed="false">Salida</button>
+</div>
+<form id="movement" hidden>
 <fieldset id="person-panel">
 <legend id="person-title">Personal habitual</legend>
 <label id="internal-company-label">Empresa <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
@@ -62,7 +67,7 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 <canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
 <button id="clear-signature" class="secondary" type="button">Borrar firma</button>
 </fieldset>
-<div class="actions"><button id="entry-action" value="entrada">Registrar entrada</button><button value="salida" class="secondary">Registrar salida</button></div>
+<div class="actions"><button id="entry-action" value="entrada">Registrar entrada</button><button id="exit-action" value="salida" class="secondary">Registrar salida</button></div>
 </form>
 <output id="message" aria-live="polite"></output>
 </div>
@@ -77,5 +82,5 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=13"></script>
+<script defer src="presencia.js?v=14"></script>
 </html>
