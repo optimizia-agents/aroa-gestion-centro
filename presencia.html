@@ -39,6 +39,10 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 .confirmation{text-align:center;padding:clamp(18px,4vw,44px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.4rem,4vw,2rem)}
 @media(min-width:650px){#movement,#management{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
 @media(max-width:480px){body{padding:8px}button{padding-inline:6px;font-size:.875rem}fieldset,section{padding:9px}.person-choice{gap:5px}}
+#search-feedback{margin:5px 0;color:#52686d;font-size:.875rem}
+#search-results{max-height:9rem;margin:0 0 8px;padding:2px}
+#search-results li{padding:3px 0;border:0}
+#search-results button{width:100%;text-align:left;color:#174c59;background:#f2f7f6;border-color:#c3d6d6}
 </style>
 <main>
 <header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
@@ -57,6 +61,8 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 <legend id="person-title">Personal habitual</legend>
 <label id="internal-company-label">Empresa <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
 <label id="person-search-label">Buscar por nombre, apellido o empresa<input id="person-search" type="search" autocomplete="off"></label>
+<div id="search-feedback" role="status" hidden></div>
+<ul id="search-results" aria-label="Coincidencias de búsqueda" hidden></ul>
 <div class="person-choice">
 <label>Persona <select id="person"></select></label>
 <button id="add-person" type="button" class="secondary" aria-expanded="false" aria-controls="new-person">＋ Dar de alta</button>
@@ -103,5 +109,5 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=19"></script>
+<script defer src="presencia.js?v=20"></script>
 </html>

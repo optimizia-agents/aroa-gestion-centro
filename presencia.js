@@ -198,6 +198,37 @@ function renderPersonOptions(selected = '') {
     movementChoice === 'salida' ? 'No hay personas dentro' : 'Selecciona una persona';
   element('person').replaceChildren(new Option(placeholder, ''), ...options);
   element('person').value = selected;
+  showSearchResults(tokens, options);
+}
+
+function showSearchResults(tokens, options) {
+  const feedback = element('search-feedback');
+  const results = element('search-results');
+  feedback.hidden = !tokens.length;
+  results.hidden = !tokens.length || !options.length;
+  if (!tokens.length) {
+    results.replaceChildren();
+    return;
+  }
+  feedback.textContent = options.length
+    ? (options.length === 1 ? '1 persona encontrada' : options.length + ' personas encontradas') + '. Toca un nombre para elegirlo.'
+    : movementChoice === 'entrada'
+      ? 'No hay coincidencias. Cambia la búsqueda o pulsa Dar de alta.'
+      : 'No hay coincidencias entre las personas que constan dentro.';
+  results.replaceChildren(...options.map(option => {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = option.text;
+    button.addEventListener('click', () => {
+      element('person-search').value = '';
+      renderPersonOptions(option.value);
+      updatePersonFields();
+      element('person').focus();
+    });
+    item.append(button);
+    return item;
+  }));
 }
 
 element('person-search').addEventListener('input', () => {
@@ -237,6 +268,10 @@ function updatePersonFields() {
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
   element('person-search-label').hidden = newPerson;
+  if (newPerson) {
+    element('search-feedback').hidden = true;
+    element('search-results').hidden = true;
+  }
   element('new-person').hidden = !newPerson;
   element('exit-action').disabled = !element('person').value;
   element('new-name').value = '';
@@ -259,6 +294,7 @@ element('person').addEventListener('change', () => {
 });
 element('add-person').addEventListener('click', () => {
   addingPerson = !addingPerson;
+  if (!addingPerson) renderPersonOptions(element('person').value);
   element('message').textContent = '';
   updatePersonFields();
   if (addingPerson) element('new-name').focus();
