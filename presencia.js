@@ -21,7 +21,7 @@ function requestPresence(operation, movement) {
       sharedRecords = event.data.records;
       directoryNames = event.data.names;
       element('providers').replaceChildren(...event.data.providers.map(name => new Option(name, name)));
-      resolve();
+      resolve(event.data.savedAt);
     };
     const timer = setTimeout(() => {
       removeEventListener('message', listener);
@@ -39,6 +39,7 @@ const historyPanel = element('history-panel');
 let activePanel;
 let pointer = null;
 let signed = false;
+let confirmationTimer;
 
 function clearSignature() {
   ink.clearRect(0, 0, canvas.width, canvas.height);
@@ -47,6 +48,9 @@ function clearSignature() {
 }
 
 function selectPanel(panel) {
+  clearTimeout(confirmationTimer);
+  element('confirmation').hidden = true;
+  element('preview-nav').hidden = false;
   activePanel = panel;
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
   element('terminal').hidden = panel === 'Interior';
@@ -181,6 +185,19 @@ element('add-person').addEventListener('click', () => {
   if (addingPerson) element('new-name').focus();
 });
 
+function showConfirmation(entry, timestamp) {
+  element('terminal').hidden = true;
+  element('preview-nav').hidden = true;
+  const title = element('confirmation-title');
+  title.textContent = entry ? '✓ Entrada registrada' : '✓ Salida registrada';
+  element('confirmation-time').textContent = timestamp ? timeOf(timestamp) : '';
+  element('confirmation').hidden = false;
+  title.focus();
+  confirmationTimer = setTimeout(() => selectPanel(activePanel), 7000);
+}
+
+element('next-person').addEventListener('click', () => selectPanel(activePanel));
+
 element('movement').addEventListener('submit', async event => {
   event.preventDefault();
   if (!management || saving || activePanel === 'Interior') return;
@@ -218,10 +235,10 @@ element('movement').addEventListener('submit', async event => {
   const buttons = [...event.target.querySelectorAll('button[type="submit"],button[value]')];
   for (const button of buttons) button.disabled = true;
   try {
-    await requestPresence('save', {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew,
+    const savedAt = await requestPresence('save', {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew,
       correctPending: shouldCorrect ? current.entry : ''});
-    message.textContent = entry ? 'Entrada registrada.' : 'Salida registrada.';
     loadPeople();
+    showConfirmation(entry, savedAt);
   } catch (error) {
     message.textContent = error.message;
   } finally {

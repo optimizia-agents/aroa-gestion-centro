@@ -23,6 +23,7 @@ ul{list-style:none;padding:0;margin:0}li{padding:10px 0;border-bottom:1px solid 
 .person-choice{display:flex;align-items:end;gap:8px;flex-wrap:wrap}.person-choice label{flex:1 1 200px;margin:0}.person-choice button{flex:0 0 auto}
 canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:#f9fbfb;margin:0 0 8px}
 @media(max-width:480px){nav{grid-template-columns:1fr 1fr}nav button:last-child{grid-column:span 2}}
+.confirmation{text-align:center;padding:clamp(24px,6vw,56px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.5rem,4vw,2.4rem)}
 </style>
 <main>
 <header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
@@ -65,11 +66,16 @@ canvas{display:block;width:min(100%,480px);height:auto;touch-action:none;border:
 </form>
 <output id="message" aria-live="polite"></output>
 </div>
+<section id="confirmation" class="confirmation" aria-live="polite" hidden>
+<h2 id="confirmation-title" tabindex="-1"></h2>
+<p id="confirmation-time"></p>
+<button type="button" id="next-person">Volver al registro</button>
+</section>
 <div id="management" hidden>
 <section><h2>Personas en el interior</h2><ul id="present"></ul></section>
 <section id="history-panel" hidden><h2>Historial</h2><button id="export" type="button">Descargar Excel</button><ul id="history"></ul></section>
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=10"></script>
+<script defer src="presencia.js?v=11"></script>
 </html>

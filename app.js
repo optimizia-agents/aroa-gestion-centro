@@ -1089,6 +1089,7 @@ window.addEventListener('message', async event => {
   const key = value => String(value || '').trim().toLocaleLowerCase('es');
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
+  let savedAt;
   if (operation === 'save') {
    const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
@@ -1152,6 +1153,7 @@ window.addEventListener('message', async event => {
    payload.updated = now;
    payload.lastMutation = crypto.randomUUID();
    doc = await writeDocument('appState', 'main', payload, doc.revision, false);
+   savedAt = now;
    applyConfirmedDocument(doc);
   }
   const names = Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
@@ -1163,7 +1165,7 @@ window.addEventListener('message', async event => {
      company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group),
      type: habitual ? 'Internos' : 'Externos'};
    }));
-  respond({records: doc.value.presenceRecords || [], names: names.filter(person => person.company), providers});
+  respond({records: doc.value.presenceRecords || [], names: names.filter(person => person.company), providers, savedAt});
  } catch (error) {
   respond({error: error.message === 'CONFLICT' ? 'El registro ha cambiado. Actualiza e inténtalo de nuevo.' : error.message});
  }
