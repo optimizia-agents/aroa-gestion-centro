@@ -176,12 +176,34 @@ function loadPeople(selected = '') {
   people = [...unique.values()]
     .filter(row => !companyFilter || !row.company || row.company === companyFilter)
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  const options = people.map((row, i) => new Option(row.company ? row.name + ' · ' + row.company : row.name, String(i)));
-  element('person').replaceChildren(new Option(people.length || movementChoice === 'entrada' ? 'Selecciona una persona' : 'No hay personas dentro', ''), ...options);
-  element('person').value = selected;
+  element('person-search').value = '';
+  renderPersonOptions(selected);
   addingPerson = false;
   updatePersonFields();
 }
+
+function searchText(value) {
+  return value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function renderPersonOptions(selected = '') {
+  const tokens = searchText(element('person-search').value).trim().split(/\s+/).filter(Boolean);
+  const options = people.flatMap((row, i) => {
+    const text = searchText(row.name + ' ' + row.company);
+    if (!tokens.every(token => text.includes(token))) return [];
+    return [new Option(row.company ? row.name + ' · ' + row.company : row.name, String(i))];
+  });
+  const placeholder = options.length ? 'Selecciona una persona' :
+    tokens.length ? 'No hay coincidencias' :
+    movementChoice === 'salida' ? 'No hay personas dentro' : 'Selecciona una persona';
+  element('person').replaceChildren(new Option(placeholder, ''), ...options);
+  element('person').value = selected;
+}
+
+element('person-search').addEventListener('input', () => {
+  renderPersonOptions(element('person').value);
+  updatePersonFields();
+});
 
 function openExit(row) {
   selectPanel(row.type);
@@ -214,6 +236,7 @@ function updatePersonFields() {
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
+  element('person-search-label').hidden = newPerson;
   element('new-person').hidden = !newPerson;
   element('exit-action').disabled = !element('person').value;
   element('new-name').value = '';
