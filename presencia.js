@@ -1,4 +1,10 @@
 const element = id => document.getElementById(id);
+function companyName(company) {
+  if (company === 'CM') return 'S.E. DE CARBUROS METALICOS S.A.';
+  if (company === 'CVA') return 'Carburos Via Augusta Logistics, S.L.';
+  return company;
+}
+
 const storageKey = 'fuenlabrada-presencia-prueba-v1';
 const management = new URLSearchParams(location.search).has('gestion');
 const localPreview = new URLSearchParams(location.search).has('prueba') ||
@@ -66,7 +72,8 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 element('clear-signature').addEventListener('click', clearSignature);
 
 function readRecords() {
-  return JSON.parse(localStorage.getItem(storageKey) || '[]');
+  return JSON.parse(localStorage.getItem(storageKey) || '[]').map(row =>
+    row.type === 'Internos' ? {...row, company: companyName(row.company)} : row);
 }
 
 function dateOf(timestamp) {
@@ -101,8 +108,8 @@ let people = [];
 function loadPeople(selected = '') {
   const internal = activePanel === 'Internos';
   const examples = internal ? [
-    {name: 'Persona de prueba CM', company: 'CM'},
-    {name: 'Persona de prueba CVA', company: 'CVA'}
+    {name: 'Persona de prueba CM', company: companyName('CM')},
+    {name: 'Persona de prueba CVA', company: companyName('CVA')}
   ] : [];
   const records = readRecords().filter(row => row.type === activePanel);
   const unique = new Map();
