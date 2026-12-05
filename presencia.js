@@ -117,7 +117,10 @@ function loadPeople(selected = '') {
     const key = JSON.stringify([row.name.toLowerCase(), row.company.toLowerCase()]);
     unique.set(key, row);
   }
-  people = [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const companyFilter = internal ? element('internal-company').value : '';
+  people = [...unique.values()]
+    .filter(row => !companyFilter || row.company === companyFilter)
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
   const options = people.map((row, i) => new Option(row.name + ' · ' + row.company, String(i)));
   element('person').replaceChildren(new Option('Selecciona una persona', ''), ...options);
   element('person').value = selected;
@@ -137,6 +140,10 @@ function updatePersonFields() {
   element('escort').value = '';
   clearSignature();
 }
+
+element('internal-company').addEventListener('change', () => {
+  if (!addingPerson) loadPeople();
+});
 
 element('person').addEventListener('change', updatePersonFields);
 element('add-person').addEventListener('click', () => {
@@ -160,7 +167,7 @@ element('movement').addEventListener('submit', event => {
   const entry = event.submitter.value === 'entrada';
   const message = element('message');
   if (!name || !company) {
-    message.textContent = isNew ? 'Completa el nombre y la empresa.' : 'Selecciona una persona.';
+    message.textContent = isNew ? 'Completa el nombre y selecciona una empresa.' : 'Selecciona una persona.';
     return;
   }
   if (!internal && !signed) {
