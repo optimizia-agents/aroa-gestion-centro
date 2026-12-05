@@ -271,8 +271,8 @@ element('movement').addEventListener('submit', async event => {
   const leaflet = internal ? element('leaflet').value : '';
   const entry = event.submitter.value === 'entrada';
   const message = element('message');
-  if (!name || !company) {
-    message.textContent = isNew ? 'Completa el nombre y selecciona una empresa.' : 'Selecciona una persona.';
+  if (!name || (internal && !company)) {
+    message.textContent = !name ? (isNew ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.') : 'Selecciona una empresa interna.';
     return;
   }
   if (!signed) {

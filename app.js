@@ -1093,7 +1093,7 @@ window.addEventListener('message', async event => {
   if (operation === 'save') {
    const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
-       !name.trim() || name.length > 100 || typeof company !== 'string' || !company.trim() || company.length > 100 ||
+       !name.trim() || name.length > 100 || typeof company !== 'string' || company.length > 100 ||
        typeof escort !== 'string' || escort.length > 100 || typeof badge !== 'string' || badge.length > 40 ||
        typeof identification !== 'string' || identification.length > 35 ||
        typeof vehicle !== 'string' || vehicle.length > 20 || typeof host !== 'string' || host.length > 100 ||
