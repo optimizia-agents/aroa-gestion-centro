@@ -9,6 +9,8 @@ const management = window.parent !== window;
 let sharedRecords = [];
 let directoryNames = [];
 let saving = false;
+let refreshInProgress = false;
+let lastSync = null;
 
 function requestPresence(operation, movement) {
   return new Promise((resolve, reject) => {
@@ -19,6 +21,8 @@ function requestPresence(operation, movement) {
       removeEventListener('message', listener);
       if (event.data.error) return reject(new Error(event.data.error));
       sharedRecords = event.data.records;
+      lastSync = new Date();
+      renderSyncStatus(false);
       directoryNames = event.data.names;
       element('providers').replaceChildren(...event.data.providers.map(name => new Option(name, name)));
       resolve(event.data.savedAt);
@@ -48,11 +52,46 @@ function clearSignature() {
   signed = false;
 }
 
+function renderSyncStatus(stale) {
+  const status = element('presence-sync');
+  status.dataset.stale = String(stale);
+  const updated = lastSync ? 'Última actualización: ' + timeOf(lastSync) : 'Sin datos confirmados';
+  status.textContent = stale ? 'Sin sincronizar · ' + updated : updated;
+}
+
+async function refreshPresence() {
+  if (refreshInProgress || saving || document.hidden || !['Interior', 'Historial'].includes(activePanel)) return;
+  refreshInProgress = true;
+  const previous = JSON.stringify(sharedRecords);
+  try {
+    await requestPresence('load');
+    if (JSON.stringify(sharedRecords) !== previous) render();
+  } catch {
+    renderSyncStatus(true);
+  } finally {
+    refreshInProgress = false;
+  }
+}
+
+function showEntryTypes(show) {
+  element('entry-types').hidden = !show;
+  element('start-entry').setAttribute('aria-expanded', String(show));
+}
+
+element('start-entry').addEventListener('click', () => showEntryTypes(element('entry-types').hidden));
+for (const button of document.querySelectorAll('[data-start-entry]')) {
+  button.addEventListener('click', () => {
+    selectPanel(button.dataset.startEntry);
+    chooseMovement('entrada');
+  });
+}
+
 function selectPanel(panel) {
   clearTimeout(confirmationTimer);
   element('confirmation').hidden = true;
   element('preview-nav').hidden = false;
   activePanel = panel;
+  showEntryTypes(false);
   chooseMovement('');
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
   const managementPanel = panel === 'Interior' || panel === 'Historial';
@@ -315,10 +354,10 @@ function showConfirmation(entry, timestamp) {
   element('confirmation-time').textContent = timestamp ? timeOf(timestamp) : '';
   element('confirmation').hidden = false;
   title.focus();
-  confirmationTimer = setTimeout(() => selectPanel(activePanel), 7000);
+  confirmationTimer = setTimeout(() => selectPanel('Interior'), 7000);
 }
 
-element('next-person').addEventListener('click', () => selectPanel(activePanel));
+element('next-person').addEventListener('click', () => selectPanel('Interior'));
 
 element('movement').addEventListener('submit', async event => {
   event.preventDefault();
@@ -394,6 +433,11 @@ if (!management) {
   requestPresence('load').then(() => {
     element('preview-nav').hidden = false;
     selectPanel('Interior');
+    setInterval(refreshPresence, 20000);
+    window.addEventListener('focus', refreshPresence);
+    window.addEventListener('online', refreshPresence);
+    window.addEventListener('offline', () => renderSyncStatus(true));
+    document.addEventListener('visibilitychange', refreshPresence);
   }).catch(error => {
     document.querySelector('header > p').textContent = error.message;
   });
