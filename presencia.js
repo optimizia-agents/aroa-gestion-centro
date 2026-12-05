@@ -51,6 +51,7 @@ function selectPanel(panel) {
   clearTimeout(confirmationTimer);
   element('confirmation').hidden = true;
   element('preview-nav').hidden = false;
+  directExit = false;
   activePanel = panel;
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
   element('terminal').hidden = panel === 'Interior';
@@ -117,7 +118,16 @@ function timeOf(timestamp) {
 function render() {
   if (!management || activePanel !== 'Interior') return;
   const records = readRecords();
-  showList('present', records.filter(row => !row.exit && !row.correction && !row.annulledAt).map(row => row.name + ' · ' + row.type));
+  const present = records.filter(row => !row.exit && !row.correction && !row.annulledAt);
+  showList('present', present.map(row => row.name + ' · ' + row.type));
+  present.forEach((row, index) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.textContent = 'Registrar salida';
+    button.addEventListener('click', () => openExit(row));
+    element('present').children[index].append(' ', button);
+  });
   const reversed = records.slice().reverse();
   showList('history', reversed.map(row => {
     const exit = row.annulledAt ? 'Entrada anulada' : row.exit ? timeOf(row.exit) : row.correction ? 'Salida omitida · anotada ' + dateOf(row.correction) + ' ' + timeOf(row.correction) : 'Salida pendiente';
@@ -175,8 +185,32 @@ function loadPeople(selected = '') {
   updatePersonFields();
 }
 
+let directExit = false;
+
+function openExit(row) {
+  if (row.type === 'Internos') element('internal-company').value = row.company;
+  selectPanel(row.type);
+  let index = people.findIndex(person => samePerson(person, row));
+  if (index < 0) {
+    index = people.length;
+    element('person').append(new Option(row.name + ' · ' + row.company, String(index)));
+    people.push(row);
+  }
+  element('person').value = String(index);
+  directExit = true;
+  updatePersonFields();
+  element('message').textContent = 'Firma para registrar la salida.';
+  element('signature-panel').scrollIntoView({block: 'nearest'});
+}
+
+function samePerson(first, second) {
+  return first.name.toLowerCase() === second.name.toLowerCase() &&
+    first.company.toLowerCase() === second.company.toLowerCase();
+}
+
 function updatePersonFields() {
   const newPerson = addingPerson;
+  element('entry-action').hidden = directExit;
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
@@ -194,11 +228,16 @@ function updatePersonFields() {
 }
 
 element('internal-company').addEventListener('change', () => {
+  directExit = false;
   if (!addingPerson) loadPeople();
 });
 
-element('person').addEventListener('change', updatePersonFields);
+element('person').addEventListener('change', () => {
+  directExit = false;
+  updatePersonFields();
+});
 element('add-person').addEventListener('click', () => {
+  directExit = false;
   addingPerson = !addingPerson;
   element('message').textContent = '';
   updatePersonFields();
