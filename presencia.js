@@ -146,25 +146,7 @@ function render() {
     const exit = row.annulledAt ? 'Entrada anulada' : row.exit ? timeOf(row.exit) : row.correction ? 'Salida omitida · anotada ' + dateOf(row.correction) + ' ' + timeOf(row.correction) : 'Salida pendiente';
     return [row.name, row.type, dateOf(row.entry), timeOf(row.entry), exit].join(' · ');
   }));
-  reversed.forEach((row, index) => {
-    if (row.exit || row.correction) return;
-    const item = element('history').children[index];
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'secondary';
-    button.textContent = row.annulledAt ? 'Restaurar entrada' : 'Anular entrada';
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try {
-        await requestPresence(row.annulledAt ? 'restore' : 'annul', {entry: row.entry, type: row.type, name: row.name, company: row.company});
-        render();
-      } catch (error) {
-        button.disabled = false;
-        window.alert(error.message);
-      }
-    });
-    item.append(' ', button);
-  });
+
 }
 
 function showList(id, entries) {
