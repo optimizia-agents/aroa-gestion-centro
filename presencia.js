@@ -45,6 +45,7 @@ const historyPanel = element('history-panel');
 let activePanel;
 let historyType = 'Internos';
 let movementChoice = '';
+let tabletFormStep = 'person';
 let pointer = null;
 let signed = false;
 let confirmationTimer;
@@ -118,7 +119,12 @@ function selectPanel(panel) {
   element('leaflet-label').hidden = !internal;
   element('identification-label').textContent = internal ? 'DNI' : 'DNI o pasaporte';
   element('internal-company').value = '';
-  element('signature-panel').hidden = false;
+  element('person-panel').hidden = false;
+  element('signature-panel').hidden = tabletTerminal;
+  element('tablet-sign-next').hidden = !tabletTerminal;
+  element('movement').dataset.step = 'person';
+  element('person-message').textContent = '';
+  element('tablet-sign-summary').hidden = true;
   element('message').textContent = '';
   clearSignature();
   render();
@@ -130,10 +136,15 @@ function chooseMovement(choice) {
   element('choose-exit').setAttribute('aria-pressed', String(choice === 'salida'));
   element('movement').hidden = !choice;
   if (tabletTerminal) {
+    tabletFormStep = 'person';
+    element('person-panel').hidden = false;
+    element('signature-panel').hidden = true;
+    element('tablet-sign-next').hidden = !choice;
+    element('movement').dataset.step = 'person';
     document.querySelector('#terminal .movement-choice').hidden = Boolean(choice);
     element('tablet-back').textContent = choice ? '← Cambiar entrada o salida' : '← Cambiar tipo de persona';
     element('tablet-step-title').textContent = choice
-      ? `${choice === 'entrada' ? 'Registrar entrada' : 'Registrar salida'} · ${activePanel}`
+      ? `${choice === 'entrada' ? 'Entrada' : 'Salida'} · ${activePanel}`
       : `¿Qué quieres hacer? · ${activePanel}`;
   }
   element('message').textContent = '';
@@ -147,11 +158,48 @@ for (const tab of tabs) tab.addEventListener('click', () => selectPanel(tab.data
 element('tablet-back').addEventListener('click', () => {
   if (!tabletTerminal) return;
   if (movementChoice) {
-    chooseMovement('');
-    clearSignature();
+    if (tabletFormStep === 'signature') {
+      tabletFormStep = 'person';
+      element('movement').dataset.step = 'person';
+      element('person-panel').hidden = false;
+      element('signature-panel').hidden = true;
+      element('tablet-sign-next').hidden = false;
+      element('tablet-back').textContent = '← Cambiar entrada o salida';
+      const selectedName = addingPerson ? element('new-name').value.trim() : people[Number(element('person').value)]?.name;
+      element('tablet-step-title').textContent = `Selecciona la persona${selectedName ? ` · ${selectedName}` : ''}`;
+    } else chooseMovement('');
   } else {
     showTabletCategoryStep();
   }
+});
+
+element('tablet-sign-next').addEventListener('click', () => {
+  const internal = activePanel === 'Internos';
+  const value = element('person').value;
+  const person = !addingPerson && value !== '' ? people[Number(value)] : null;
+  const name = addingPerson ? element('new-name').value.trim() : person?.name || '';
+  const company = addingPerson
+    ? element(internal ? 'internal-company' : 'company').value.trim()
+    : person?.company || (internal ? element('internal-company').value : '');
+  if (!name || (internal && !company)) {
+    element('person-message').textContent = !name
+      ? (addingPerson ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.')
+      : 'Selecciona una empresa interna.';
+    (addingPerson ? element('new-name') : element('person')).focus();
+    return;
+  }
+  element('person-message').textContent = '';
+  element('tablet-sign-summary').textContent = `${movementChoice === 'entrada' ? 'Entrada' : 'Salida'} · ${name}${company ? ` · ${company}` : ''}`;
+  element('tablet-sign-summary').hidden = false;
+  tabletFormStep = 'signature';
+  element('movement').dataset.step = 'signature';
+  element('person-panel').hidden = true;
+  element('tablet-sign-next').hidden = true;
+  element('signature-panel').hidden = false;
+  element('tablet-back').textContent = '← Volver a los datos';
+  element('tablet-step-title').textContent = `Firma · ${name}`;
+  clearSignature();
+  element('signature').scrollIntoView({block: 'center', behavior: 'smooth'});
 });
 
 function showTabletCategoryStep() {
@@ -165,6 +213,11 @@ function showTabletCategoryStep() {
   element('preview-nav').hidden = false;
   document.querySelector('#terminal .movement-choice').hidden = false;
   element('movement').hidden = true;
+  element('person-panel').hidden = false;
+  element('signature-panel').hidden = true;
+  element('tablet-sign-next').hidden = true;
+  element('movement').dataset.step = 'person';
+  tabletFormStep = 'person';
   for (const tab of tabs) tab.setAttribute('aria-pressed', 'false');
 }
 

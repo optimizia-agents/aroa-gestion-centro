@@ -184,6 +184,20 @@ html.tablet-terminal #presence-sync{margin-top:0}
 html.tablet-terminal,html.tablet-terminal body{height:100%;overflow:hidden}
 html.tablet-terminal body{height:100dvh;min-height:0;overflow:hidden}
 html.tablet-terminal main{height:100%;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;grid-template-rows:none;grid-auto-rows:min-content;align-content:start;padding-bottom:24px}
+html.tablet-terminal #movement[data-step="person"],html.tablet-terminal #movement[data-step="signature"]{grid-template-columns:minmax(0,1fr)}
+html.tablet-terminal #movement[data-step="signature"] #signature-panel{width:100%;max-width:1000px;justify-self:center}
+html.tablet-terminal #tablet-sign-next{min-height:64px;justify-self:end;min-width:min(100%,320px);font-size:1.15rem}
+html.tablet-terminal #tablet-sign-summary{margin:0 0 12px;padding:12px 14px;border:1px solid #d5e5e0;border-radius:11px;background:#f4faf7;color:#315d61;font-weight:700}
+html.tablet-terminal #person-message{margin:6px 0;color:#943e25}
+@media(orientation:landscape) and (max-height:850px){
+ html.tablet-terminal #person-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-content:start}
+ html.tablet-terminal #person-panel legend,html.tablet-terminal #person-panel .person-choice,html.tablet-terminal #person-panel #search-feedback,html.tablet-terminal #person-panel #search-results,html.tablet-terminal #person-panel #new-person,html.tablet-terminal #person-panel #visit-details,html.tablet-terminal #person-panel #person-message{grid-column:1/-1}
+ html.tablet-terminal #person-panel #internal-company-label,html.tablet-terminal #person-panel #person-search-label{grid-column:auto}
+ html.tablet-terminal #person-panel .person-choice{margin-top:5px}
+ html.tablet-terminal #person-panel #visit-details{margin-top:5px}
+ html.tablet-terminal #tablet-sign-next{min-height:50px}
+}
+html.tablet-terminal #tablet-sign-summary[hidden]{display:none!important}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
@@ -229,9 +243,12 @@ html.tablet-terminal main{height:100%;max-height:100%;min-height:0;overflow-x:hi
 </label>
 </div>
 </details>
+<output id="person-message" aria-live="polite"></output>
 </fieldset>
+<button id="tablet-sign-next" type="button" class="primary" hidden>Continuar a la firma →</button>
 <fieldset id="signature-panel">
 <legend>Firma</legend>
+<p id="tablet-sign-summary" hidden></p>
 <canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
 <div class="signature-actions">
 <button id="clear-signature" class="secondary" type="button">Borrar firma</button>
@@ -276,5 +293,5 @@ html.tablet-terminal main{height:100%;max-height:100%;min-height:0;overflow-x:hi
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=32"></script>
+<script defer src="presencia.js?v=33"></script>
 </html>
