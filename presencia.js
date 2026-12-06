@@ -7,6 +7,7 @@ function companyName(company) {
 
 const management = window.parent !== window;
 const tabletTerminal = new URLSearchParams(location.search).get('terminal') === '1';
+if (tabletTerminal) document.documentElement.classList.add('tablet-terminal');
 let sharedRecords = [];
 let directoryNames = [];
 let saving = false;
