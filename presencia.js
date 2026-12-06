@@ -110,6 +110,7 @@ function selectPanel(panel) {
   historyPanel.hidden = panel !== 'Historial';
   const internal = panel === 'Internos';
   element('person-title').textContent = internal ? 'Personal habitual' : 'Visitas y contratistas';
+  element('person-panel').dataset.personType = internal ? 'internal' : 'external';
   element('internal-company-label').hidden = !internal;
   element('external-company-label').hidden = internal;
   element('escort-label').hidden = internal;

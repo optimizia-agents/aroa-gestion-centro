@@ -292,11 +292,15 @@ html.tablet-terminal #confirmation p{font-size:clamp(1.3rem,2.2vw,1.65rem)}
  html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #visit-details{grid-row:3}
  html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,32vh,290px)}
 }
-@media(orientation:landscape) and (min-width:900px){
- html.tablet-terminal #person-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
- html.tablet-terminal #person-panel:has(#person-search-label[hidden]) .panel-title,html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #visit-details,html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #person-message{grid-column:1/-1}
- html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #internal-company-label{grid-column:1;grid-row:2}
- html.tablet-terminal #person-panel:has(#person-search-label[hidden]) .person-choice{grid-column:2;grid-row:2;align-self:end}
+html.tablet-terminal #person-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #person-panel #search-feedback,html.tablet-terminal #person-panel #search-results,html.tablet-terminal #person-panel #new-person,html.tablet-terminal #person-panel #visit-details,html.tablet-terminal #person-panel #person-message{grid-column:1/-1}
+html.tablet-terminal #person-panel[data-person-type="internal"] #internal-company-label{grid-column:1;grid-row:2}
+html.tablet-terminal #person-panel[data-person-type="internal"] .person-choice{grid-column:2;grid-row:2;align-self:end}
+html.tablet-terminal #person-panel[data-person-type="internal"] #visit-details{grid-row:3}
+html.tablet-terminal #person-panel[data-person-type="external"] #person-search-label,html.tablet-terminal #person-panel[data-person-type="external"] .person-choice{grid-column:1/-1}
+@media(max-width:760px){
+ html.tablet-terminal #person-panel{grid-template-columns:minmax(0,1fr);gap:0}
+ html.tablet-terminal #person-panel[data-person-type="internal"] #internal-company-label,html.tablet-terminal #person-panel[data-person-type="internal"] .person-choice{grid-column:1;grid-row:auto}
 }
 </style>
 <main>
