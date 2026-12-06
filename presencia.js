@@ -195,6 +195,11 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 element('clear-signature').addEventListener('click', clearSignature);
+element('visit-details').addEventListener('toggle', () => {
+  if (tabletTerminal && element('visit-details').open) {
+    requestAnimationFrame(() => element('visit-details').scrollIntoView({block: 'end', behavior: 'smooth'}));
+  }
+});
 
 function readRecords() {
   return sharedRecords;

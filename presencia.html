@@ -181,6 +181,9 @@ html.tablet-terminal #presence-sync{margin-top:0}
  html.tablet-terminal #movement .signature-actions #clear-signature{min-height:36px}
  html.tablet-terminal #movement output{font-size:.78rem}
 }
+html.tablet-terminal,html.tablet-terminal body{height:100%;overflow:hidden}
+html.tablet-terminal body{height:100dvh;min-height:0;overflow:hidden}
+html.tablet-terminal main{height:100%;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;grid-template-rows:none;grid-auto-rows:min-content;align-content:start;padding-bottom:24px}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
@@ -273,5 +276,5 @@ html.tablet-terminal #presence-sync{margin-top:0}
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=31"></script>
+<script defer src="presencia.js?v=32"></script>
 </html>
