@@ -218,11 +218,17 @@ html.tablet-terminal #terminal .movement-choice button{height:100%;min-height:0;
 html.tablet-terminal #terminal .movement-choice button::before{font-size:clamp(3.4rem,7vw,5.8rem);margin-bottom:0}
 html.tablet-terminal #choose-entry::after{content:"Registrar una entrada";color:#69838a;font-size:clamp(1rem,1.6vw,1.2rem);font-weight:550}
 html.tablet-terminal #choose-exit::after{content:"Registrar una salida";color:#69838a;font-size:clamp(1rem,1.6vw,1.2rem);font-weight:550}
+html.tablet-terminal #terminal .movement-choice button::after{display:block;width:100%;margin-top:4px;text-align:center}
 html.tablet-terminal #tablet-step-title{width:100%;padding:0 0 10px;border-bottom:1px solid #dfeae6;color:#285d63;letter-spacing:-.02em}
+html.tablet-terminal main:has(#terminal:not([hidden])){gap:clamp(8px,1.2vh,14px)}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero{min-height:0;padding:clamp(10px,1.3vw,17px)}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero::after{display:none}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(1.55rem,2.7vw,2rem)}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{margin-top:3px;font-size:clamp(.9rem,1.3vw,1.05rem)}
 html.tablet-terminal main:has(#movement[data-step="person"]:not([hidden])){grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
 html.tablet-terminal #terminal:has(#movement[data-step="person"]:not([hidden])){height:100%}
-html.tablet-terminal #movement[data-step="person"]{flex:1;height:100%;min-height:0;align-content:space-between;gap:clamp(14px,2.2vh,24px)}
-html.tablet-terminal #movement[data-step="person"] #person-panel{width:100%;padding:clamp(18px,2.5vw,32px);border-radius:22px;box-shadow:0 12px 30px rgba(29,76,79,.07)}
+html.tablet-terminal #movement[data-step="person"]{flex:1;height:100%;min-height:0;align-content:space-between;gap:clamp(8px,1.2vh,14px)}
+html.tablet-terminal #movement[data-step="person"] #person-panel{width:100%;padding:clamp(12px,1.5vw,20px);border-radius:22px;box-shadow:0 12px 30px rgba(29,76,79,.07)}
 html.tablet-terminal #person-panel legend{padding:0 9px;font-size:clamp(1.05rem,1.8vw,1.3rem)}
 html.tablet-terminal #visit-details{padding:clamp(12px,1.7vw,20px);border:1px solid #e1ece7;border-radius:14px;background:#f8fbf9}
 html.tablet-terminal .visit-details-heading{font-size:.92rem;color:#315f63}
