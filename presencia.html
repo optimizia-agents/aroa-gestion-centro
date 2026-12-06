@@ -4,41 +4,144 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registro de presencia · Fuenlabrada</title>
 <style>
-:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#183442;background:#f3f7f6;font-synthesis:none;text-rendering:optimizeLegibility}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;min-height:100dvh;padding:clamp(14px,2.2vw,30px);font-size:14px;background:#f3f7f6;color:#183442}
-main{width:min(100%,1440px);min-height:calc(100vh - 60px);min-height:calc(100dvh - 60px);margin:0 auto;display:flex;flex-direction:column;gap:14px}
-header{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.heading-copy{min-width:0}
-h1{margin:0;font-size:clamp(23px,2vw,30px);line-height:1.15;letter-spacing:-.03em}header p{margin:5px 0 0;color:#668087;font-size:14px}
-.screen-tag{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid #d7e8e2;border-radius:999px;background:#fff;color:#52716f;font-size:12px;font-weight:700;white-space:nowrap}.screen-tag:before{content:"";width:8px;height:8px;border-radius:50%;background:#47a77d}
-#preview-nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#preview-nav[hidden]{display:none}#preview-nav a{padding:8px 11px;border:1px solid #d5e5e0;border-radius:8px;background:#fff;color:#24576b;font-size:12px;font-weight:700;text-decoration:none}#preview-nav a:hover{background:#edf7f3}
-#terminal,#management{flex:1;min-height:0}#terminal[hidden],#management[hidden]{display:none}#terminal{display:flex;flex-direction:column;gap:12px}#terminal form{flex:1;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr auto;gap:12px}
-fieldset,section{min-width:0;margin:0;padding:clamp(14px,1.5vw,22px);border:1px solid #d8e6e2;border-radius:14px;background:#fff;box-shadow:0 3px 14px rgba(24,52,66,.035)}
-label{display:grid;gap:6px;margin:0 0 12px;color:#49666d;font-size:12px;font-weight:750}label:last-child{margin-bottom:0}input,select,button{min-width:0;min-height:42px;padding:9px 11px;border:1px solid #cdded9;border-radius:9px;background:#fff;color:#183442;font:inherit;font-size:14px}input:focus,select:focus{outline:3px solid #b5ddd0;outline-offset:1px}
-fieldset{grid-row:1;display:flex;flex-direction:column;justify-content:center;gap:10px}fieldset[hidden],#external[hidden]{display:none}#internal{grid-column:1/-1}legend{padding:0 6px;color:#24576b;font-size:15px;font-weight:800}#terminal>label{display:grid;grid-template-columns:auto minmax(180px,300px);align-items:center;gap:12px;margin:0;padding:13px 16px;border:1px solid #d8e6e2;border-radius:12px;background:#fff}#terminal>label select{width:100%}#external{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:12px}#external label{margin:0}
-#movement button{grid-row:2;min-height:48px;margin:0;border:0;border-radius:10px;background:#24576b;color:#fff;font-weight:800;cursor:pointer;box-shadow:0 4px 11px rgba(36,87,107,.14)}#movement button[value="salida"]{background:#fff;border:1px solid #cdded9;color:#24576b;box-shadow:none}#movement button:hover{filter:brightness(.96)}
-output{display:block;min-height:20px;margin:0;color:#a24631;font-size:13px;font-weight:700}
-#management{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}section{display:flex;flex-direction:column;min-height:0}h2{margin:0 0 12px;font-size:16px;line-height:1.3}ul{min-height:0;max-height:calc(100dvh - 205px);margin:0;padding:0 6px 0 20px;overflow:auto;color:#45636a}li{margin:7px 0;line-height:1.4}#export{align-self:flex-start;border:0;background:#24576b;color:#fff;font-weight:750;cursor:pointer}
-@media(max-width:700px){body{padding:14px}main{min-height:calc(100dvh - 28px);gap:10px}header{align-items:flex-start}.screen-tag{font-size:11px;padding:7px 10px}#terminal form{grid-template-columns:1fr;grid-template-rows:auto 1fr auto;gap:10px}#terminal>label{grid-template-columns:1fr;gap:7px;padding:11px 13px}fieldset{grid-column:1;grid-row:2;padding:14px}#external{grid-template-columns:1fr}#movement button{grid-row:3;min-height:44px}#management{grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:10px}section{padding:14px}ul{max-height:calc(50dvh - 110px)}}
-@media(max-height:620px) and (min-width:701px){body{padding:10px 18px}main{min-height:calc(100dvh - 20px);gap:8px}header p{font-size:12px}#terminal form{gap:8px}fieldset,section{padding:12px}label{margin-bottom:8px}input,select{min-height:36px;padding:7px 9px}#movement button{min-height:40px}ul{max-height:calc(100dvh - 150px)}}
+:root{color-scheme:light;font:16px system-ui,sans-serif;color:#173b48;background:#eef4f3}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;padding:clamp(8px,2vw,18px)}
+main{max-width:1100px;margin:auto}
+header{margin-bottom:10px}
+h1{font-size:clamp(1.15rem,2.4vw,1.55rem);margin:0}
+header p{margin:3px 0;color:#52686d;font-size:.875rem}
+nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
+button,input,select{font:inherit;border:1px solid #aebfbd;border-radius:8px;padding:8px 10px}
+button{color:white;background:#225869;cursor:pointer;min-height:44px;font-weight:650}
+button:disabled{opacity:.55;cursor:default}
+nav button,.secondary{color:#174c59;background:#fff;border-color:#c3d6d6}
+button[aria-pressed="true"]{color:white;background:#215b6b;border-color:#215b6b}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #cf7c38;outline-offset:2px}
+fieldset,section{margin:0;min-width:0;padding:12px;border:1px solid #d5e2df;border-radius:12px;background:white}
+legend{font-weight:750;padding:0 6px}
+label{display:grid;gap:4px;margin:6px 0;font-weight:650;font-size:.875rem;min-width:0}
+input,select{width:100%;min-width:0;background:#fff;color:inherit;min-height:40px}
+.actions,.signature-actions{display:flex;gap:8px}.actions button,.signature-actions [type="submit"]{flex:1}
+.movement-choice{margin-bottom:10px}
+#movement,#management{display:grid;gap:10px;align-items:start}
+.person-choice{display:flex;align-items:end;gap:8px}.person-choice label{flex:1;margin:0}
+#new-person{display:grid;gap:0 8px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+#external-company-label{grid-column:1/-1}
+details{margin-top:8px}summary{cursor:pointer;padding:7px 0;font-weight:650}
+.visit-grid{display:grid;gap:0 8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+canvas{display:block;width:100%;height:clamp(88px,15vw,150px);touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:#f9fbfb}
+.signature-actions{margin-top:8px}
+output{display:block;margin:6px 0 0;color:#943e25;font-size:.875rem}output:empty{display:none}
+h2{font-size:1.05rem;margin:0 0 8px}
+ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:7px 0;border-bottom:1px solid #e3edeb}li:last-child{border:0}
+#present li{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.confirmation{text-align:center;padding:clamp(18px,4vw,44px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.4rem,4vw,2rem)}
+@media(min-width:650px){#movement,#management{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(max-width:480px){body{padding:8px}button{padding-inline:6px;font-size:.875rem}fieldset,section{padding:9px}.person-choice{gap:5px}}
+#search-feedback{margin:5px 0;color:#52686d;font-size:.875rem}
+#search-results{max-height:9rem;margin:0 0 8px;padding:2px}
+#search-results li{padding:3px 0;border:0}
+#search-results button{width:100%;text-align:left;color:#174c59;background:#f2f7f6;border-color:#c3d6d6}
+#management{grid-template-columns:minmax(0,1fr)}
+@media(min-width:650px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:649px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button:last-child{grid-column:auto}}
+.presence-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.presence-heading h2{margin:0}#presence-sync{margin:8px 0;color:#52686d;font-size:.875rem}#presence-sync[data-stale="true"]{color:#943e25;font-weight:650}#entry-types{margin:8px 0}
+#history-panel .movement-choice{margin-top:10px}
+.history-scroll{overflow:auto;max-height:28rem;border:1px solid #d5e2df;border-radius:8px}
+.history-scroll table{border-collapse:collapse;width:100%;font-size:.875rem}
+.history-scroll th,.history-scroll td{text-align:left;padding:8px;border-bottom:1px solid #e3edeb;vertical-align:middle}
+.history-scroll th{position:sticky;top:0;background:#eef4f3;white-space:nowrap;z-index:1}
+.history-scroll td:first-child{min-width:145px;font-weight:650}
+.history-scroll td:nth-child(2){min-width:130px}
+.history-scroll time{white-space:nowrap;display:block}
+.history-scroll img{display:block;width:110px;height:40px;object-fit:contain;background:#f9fbfb;border:1px solid #d5e2df;border-radius:4px}
 </style>
 <main>
-<header><div class="heading-copy"><h1>Registro de presencia</h1><p>Entradas, salidas y personas que constan dentro.</p></div><span class="screen-tag">Centro Fuenlabrada</span></header>
-<nav id="preview-nav" hidden><a href="presencia.html?prueba">Pantalla de tablet</a> · <a href="presencia.html?gestion&amp;prueba">Pestaña de gestión</a></nav>
+<header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
+<nav id="preview-nav" aria-label="Registro de presencia" hidden>
+<button type="button" data-panel="Internos">Internos</button>
+<button type="button" data-panel="Externos">Externos</button>
+<button type="button" data-panel="Interior">Personas en el interior</button>
+<button type="button" data-panel="Historial">Historial</button>
+</nav>
 <div id="terminal" hidden>
-<label>Tipo de registro <select id="type"><option>Internos</option><option>Externos</option></select></label>
-<form id="movement">
-<fieldset id="internal"><legend>Personal habitual</legend><label>Nombre <select id="staff"><option value="Persona de prueba CM">Persona de prueba CM</option><option value="Persona de prueba CVA">Persona de prueba CVA</option></select></label></fieldset>
-<fieldset id="external" hidden disabled><legend>Datos de la visita</legend><label>Nombre <input id="visitor" maxlength="100"></label><label>Empresa <input id="company" maxlength="100"></label><label>Acompañante <input id="escort" maxlength="100"></label></fieldset>
-<button value="entrada">Entrada</button><button value="salida">Salida</button>
-</form>
-<output id="message" aria-live="polite"></output>
+<div class="actions movement-choice" aria-label="Tipo de movimiento">
+<button id="choose-entry" type="button" class="secondary" aria-pressed="false">Entrada</button>
+<button id="choose-exit" type="button" class="secondary" aria-pressed="false">Salida</button>
 </div>
+<form id="movement" hidden>
+<fieldset id="person-panel">
+<legend id="person-title">Personal habitual</legend>
+<label id="internal-company-label">Empresa <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
+<label id="person-search-label">Buscar por nombre, apellido o empresa<input id="person-search" type="search" autocomplete="off"></label>
+<div id="search-feedback" role="status" hidden></div>
+<ul id="search-results" aria-label="Coincidencias de búsqueda" hidden></ul>
+<div class="person-choice">
+<label>Persona <select id="person"></select></label>
+<button id="add-person" type="button" class="secondary" aria-expanded="false" aria-controls="new-person">＋ Dar de alta</button>
+</div>
+<div id="new-person" hidden>
+<label>Nombre y apellidos <input id="new-name" maxlength="100"></label>
+<label><span id="identification-label">DNI</span><input id="identification" maxlength="35"></label>
+
+<label id="external-company-label" hidden>Empresa (si procede) <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
+</div>
+<details id="visit-details">
+<summary>Datos opcionales del acceso</summary>
+<div class="visit-grid">
+<label id="escort-label" hidden>Acompañante <input id="escort" maxlength="100"></label>
+<label id="badge-label" hidden>Distintivo <input id="badge" maxlength="40"></label>
+<label id="vehicle-label" hidden>Matrícula del vehículo <input id="vehicle" maxlength="20"></label>
+<label id="host-label" hidden>A quién visita <input id="host" maxlength="100"></label>
+<label id="leaflet-label" hidden>Recibido tríptico
+<select id="leaflet"><option value="">Sin indicar</option><option>Sí</option><option>No</option></select>
+</label>
+</div>
+</details>
+</fieldset>
+<fieldset id="signature-panel">
+<legend>Firma</legend>
+<canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
+<div class="signature-actions">
+<button id="clear-signature" class="secondary" type="button">Borrar firma</button>
+<button id="entry-action" type="submit" value="entrada">Guardar entrada</button>
+<button id="exit-action" type="submit" value="salida">Guardar salida</button>
+</div>
+<output id="message" aria-live="polite"></output>
+</fieldset>
+</form>
+</div>
+<section id="confirmation" class="confirmation" aria-live="polite" hidden>
+<h2 id="confirmation-title" tabindex="-1"></h2>
+<p id="confirmation-time"></p>
+<button type="button" id="next-person">Volver al registro</button>
+</section>
 <div id="management" hidden>
-<section><h2>Quién está dentro</h2><ul id="present"></ul></section>
-<section><h2>Historial</h2><button id="export" type="button">Descargar Excel de prueba</button><ul id="history"></ul></section>
+<section id="present-panel">
+<div class="presence-heading"><h2>Quién consta dentro <span id="present-count"></span></h2>
+<button id="start-entry" type="button" aria-expanded="false" aria-controls="entry-types">Registrar entrada</button></div>
+<div class="actions movement-choice" id="entry-types" hidden>
+<button type="button" class="secondary" data-start-entry="Internos">Personal habitual</button>
+<button type="button" class="secondary" data-start-entry="Externos">Visitas y contratistas</button>
+</div>
+<p id="presence-sync" role="status"></p>
+<ul id="present"></ul>
+</section>
+<section id="history-panel" hidden>
+<div class="presence-heading"><h2>Historial</h2><button id="export" type="button">Descargar registro de presencia</button></div>
+<div class="actions movement-choice" aria-label="Tipo de historial">
+<button type="button" class="secondary" data-history="Internos" aria-pressed="true">Internos</button>
+<button type="button" class="secondary" data-history="Externos" aria-pressed="false">Externos</button>
+</div>
+<p id="history-empty" hidden>Sin registros en este grupo.</p>
+<div class="history-scroll" id="history-table-wrap" tabindex="0" aria-label="Registros de presencia">
+<table><thead id="history-head"></thead><tbody id="history-body"></tbody></table>
+</div>
+</section>
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js"></script>
+<script defer src="presencia-excel.js?v=25"></script>
+<script defer src="presencia.js?v=25"></script>
 </html>

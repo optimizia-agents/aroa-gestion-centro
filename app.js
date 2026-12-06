@@ -1,12 +1,16 @@
+const PRESENTATION_KEY = '8f31c';
+const DEMO_MODE = new URLSearchParams(window.location.search).get('p') === PRESENTATION_KEY;
 const centerRows = [];
 const pendingRows = [];
 const directoryRows = [];
 const templateRows = [];
+const workPermitRows = [];
 const procedureRows = [];
 const improvementRows = [];
 const caseRows = [];
 const applicationRows = [];
 const TEMPLATE_LIBRARY_REVISION = '20260919-biblioteca-15';
+const WORK_PERMIT_LIBRARY_REVISION = '20261014-permisos-1';
 const PROCEDURE_LIBRARY_REVISION = '20260919-procedimientos-8';
 const DEFAULT_TEMPLATE_ROWS = [
  {id:'template-01',name:'Registro de recepción',url:''},
@@ -65,6 +69,78 @@ const ORIGINAL_MAINTENANCE_META={
 function maintenanceMetaFor(row,seen){const raw=String(row.activity||'').trim(), entry=ORIGINAL_MAINTENANCE_META[raw];if(!entry)return null;if(Array.isArray(entry[0])){const i=seen[raw]||0;seen[raw]=i+1;return entry[Math.min(i,entry.length-1)]}return entry}
 
 let firebaseDb=null,firebaseAuth=null,firebaseUser=null,firebaseWriteQueue=Promise.resolve();
+
+const DEMO_DOCUMENT={
+ center:[
+  {id:'demo-center-1',activity:'Revisión mensual del inventario',category:'Operaciones',frequency:'Mensual',last:'01/09/2026',next:'01/10/2026',owner:'Responsable del centro',type:'INTERNO',provider:'',action:'Comprobar diferencias y cerrar el registro.',status:'open'},
+  {id:'demo-center-2',activity:'Mantenimiento de la puerta de acceso',category:'Mantenimiento',frequency:'Anual',last:'15/02/2026',next:'15/02/2027',owner:'Mantenimiento',type:'EXTERNO',provider:'Proveedor Demo',action:'Solicitar fecha de revisión.',status:'process'},
+  {id:'demo-center-3',activity:'Comprobación de señalización de evacuación',category:'Seguridad',frequency:'Trimestral',last:'20/09/2026',next:'20/12/2026',owner:'Equipo del centro',type:'INTERNO',provider:'',action:'Revisar carteles de salida y reponer los deteriorados.',status:'done'},
+  {id:'demo-center-4',activity:'Revisión de extintores de muestra',category:'Seguridad',frequency:'Anual',last:'12/01/2026',next:'12/01/2027',owner:'Proveedor Demo',type:'EXTERNO',provider:'Servicios Técnicos Demo',action:'Confirmar visita anual.',status:'open'},
+  {id:'demo-center-5',activity:'Checklist de apertura del almacén',category:'Operaciones',frequency:'Diario',last:'14/10/2026',next:'15/10/2026',owner:'Responsable del centro',type:'INTERNO',provider:'',action:'Completar la comprobación de apertura.',status:'process'},
+  {id:'demo-center-6',activity:'Prueba del kit de derrames',category:'Medio ambiente',frequency:'Semestral',last:'05/07/2026',next:'05/01/2027',owner:'Equipo del centro',type:'INTERNO',provider:'',action:'Verificar absorbentes y registrar reposición.',status:'done'}
+ ],
+ pending:[
+  {id:'demo-pending-1',text:'Confirmar fecha de entrega del material',person:'Cliente Demo Norte',priority:'ALTA',status:'PENDIENTE',date:'05/10/2026',updated:'02/10/2026',comments:'Llamar después de las 10:00.'},
+  {id:'demo-pending-2',text:'Revisar propuesta de mejora',person:'Equipo del centro',priority:'NORMAL',status:'EN PROCESO',date:'10/10/2026',updated:'01/10/2026',comments:'Comparar las dos opciones recibidas.'},
+  {id:'demo-pending-3',text:'Enviar checklist de acceso a contrata',person:'Proveedor Demo',priority:'NORMAL',status:'PENDIENTE',date:'13/10/2026',updated:'03/10/2026',comments:'Pendiente de confirmar la persona asistente.'},
+  {id:'demo-pending-4',text:'Archivar acta de revisión mensual',person:'Responsable del centro',priority:'BAJA',status:'REALIZADO',date:'30/09/2026',updated:'30/09/2026',comments:'Guardado en la carpeta de demostración.'}
+ ],
+ clients:[
+  {id:'demo-client-1',clientNumber:'CLI-001',client:'Cliente Demo Norte',contact:'Persona de contacto',text:'Confirmar condiciones de entrega',priority:'ALTA',status:'PENDIENTE',date:'06/10/2026',updated:'02/10/2026',comments:'Seguimiento pendiente.'},
+  {id:'demo-client-2',clientNumber:'CLI-002',client:'Cliente Demo Sur',contact:'Contacto de ejemplo',text:'Enviar información solicitada',priority:'NORMAL',status:'EN PROCESO',date:'08/10/2026',updated:'01/10/2026',comments:'Preparar respuesta con la documentación disponible.'},
+  {id:'demo-client-3',clientNumber:'CLI-003',client:'Cliente Demo Centro',contact:'Lucía Ejemplo',text:'Registrar nueva solicitud',priority:'NORMAL',status:'REALIZADO',date:'01/10/2026',updated:'01/10/2026',comments:'Solicitud cerrada en la demostración.'},
+  {id:'demo-client-4',clientNumber:'CLI-004',client:'Cliente Demo Este',contact:'Mario Ficticio',text:'Llamar para confirmar la visita',priority:'BAJA',status:'PENDIENTE',date:'14/10/2026',updated:'04/10/2026',comments:''}
+ ],
+ cases:[
+  {id:'demo-case-1',title:'Caso de ejemplo: señalización',status:'Abierto',priority:'Alta',owner:'Responsable del centro',description:'Registro ficticio para mostrar el seguimiento de una acción.'},
+  {id:'demo-case-2',title:'Seguimiento de proveedor',status:'En curso',priority:'Normal',owner:'Mantenimiento',description:'Solicitar una fecha de intervención y dejar constancia.'},
+  {id:'demo-case-3',title:'Revisión de checklist',status:'Cerrado',priority:'Baja',owner:'Equipo del centro',description:'Ejemplo de caso finalizado con documentación asociada.'}
+ ],
+ applications:[
+  {id:'demo-application-1',name:'Portal de pedidos demo',description:'Herramienta ficticia para consultar pedidos.',status:'Activa',url:'https://example.com/demo/pedidos'},
+  {id:'demo-application-2',name:'Registro de visitas demo',description:'Formulario ficticio de control de accesos.',status:'Activa',url:'https://example.com/demo/visitas'},
+  {id:'demo-application-3',name:'Panel de indicadores demo',description:'Cuadro de mando de ejemplo.',status:'En revisión',url:'https://example.com/demo/indicadores'}
+ ],
+ improvements:[
+  {id:'demo-improvement-1',name:'Mejora de organización del almacén',category:'Mejora',date:'02/10/2026',provider:'Proveedor Demo',status:'Necesidad detectada',justification:'Ejemplo de compra y mejora',action:'Pendiente de valorar',result:'',amount:'125,00 €'},
+  {id:'demo-improvement-2',name:'Reposición de señalización',category:'Seguridad / cumplimiento',date:'18/09/2026',provider:'Servicios Técnicos Demo',status:'Pedido emitido',justification:'Actualizar la señalización del recorrido de evacuación.',action:'Esperar fecha de entrega.',result:'',amount:'480,00 €'},
+  {id:'demo-improvement-3',name:'Kit adicional de derrames',category:'Medio ambiente',date:'05/08/2026',provider:'Suministros Demo',status:'Finalizado',justification:'Disponer de material suficiente en la zona de carga.',action:'Material colocado y revisado.',result:'Mejora implantada.',amount:'210,00 €'},
+  {id:'demo-improvement-4',name:'Checklist digital de apertura',category:'Operaciones',date:'25/07/2026',provider:'Proveedor Demo',status:'En curso',justification:'Homogeneizar la comprobación diaria.',action:'Validar la versión final con el equipo.',result:'',amount:'75,00 €'}
+ ],
+ templates:DEFAULT_TEMPLATE_ROWS.map((row,index)=>({...row,id:`demo-${row.id}`,url:`https://example.com/demo/plantilla-${String(index+1).padStart(2,'0')}`})).slice(0,8),
+ workPermits:[
+  {id:'demo-permit-1',name:'Permiso de trabajo en caliente · zona de carga',url:'https://example.com/demo/permiso-trabajo-caliente'},
+  {id:'demo-permit-2',name:'Permiso de trabajo en altura · revisión de cubierta',url:'https://example.com/demo/permiso-trabajo-altura'},
+  {id:'demo-permit-3',name:'Checklist de bloqueo y consignación (LOTO)',url:'https://example.com/demo/checklist-loto'},
+  {id:'demo-permit-4',name:'Checklist de entrada de contratas y CAE',url:'https://example.com/demo/checklist-cae'},
+  {id:'demo-permit-5',name:'Permiso de acceso a espacio confinado',url:'https://example.com/demo/espacio-confinado'}
+ ],
+ procedures:[
+  {id:'demo-procedure-1',number:'DEMO-001',name:'Procedimiento de recepción de visitas',version:'1.0',author:'Equipo Demo',status:'Vigente',notes:'Contenido ficticio para la demostración.',url:'https://example.com/demo/procedimiento-visitas'},
+  {id:'demo-procedure-2',number:'DEMO-002',name:'Instrucción de apertura del almacén',version:'1.1',author:'Equipo Demo',status:'En revisión',notes:'Pendiente de validar con el responsable.',url:'https://example.com/demo/procedimiento-apertura'},
+  {id:'demo-procedure-3',number:'DEMO-003',name:'Actuación ante derrame accidental',version:'1.0',author:'Equipo Demo',status:'Vigente',notes:'Ejemplo de procedimiento operativo.',url:'https://example.com/demo/procedimiento-derrames'},
+  {id:'demo-procedure-4',number:'DEMO-004',name:'Coordinación de contratas',version:'0.9',author:'Equipo Demo',status:'Pendiente',notes:'Borrador ficticio para enseñar el flujo.',url:'https://example.com/demo/procedimiento-contratas'}
+ ],
+ lists:{category:['Operaciones','Mantenimiento','Mejora','Seguridad / cumplimiento','Medio ambiente'],owner:['Responsable del centro','Mantenimiento','Equipo del centro','Proveedor Demo'],provider:['Proveedor Demo','Servicios Técnicos Demo','Suministros Demo'],person:['Cliente Demo Norte','Equipo del centro','Lucía Ejemplo']},
+ providerContacts:{'Proveedor Demo':[{id:'demo-contact-1',name:'Ana Ficticia',role:'Coordinación de servicios',phone:'600 000 001',email:'ana.demo@example.com'}],'Servicios Técnicos Demo':[{id:'demo-contact-2',name:'Carlos Ejemplo',role:'Técnico de referencia',phone:'600 000 002',email:'carlos.demo@example.com'}]},
+ providerDirectory:[{name:'Proveedor Demo',supplierNumber:'SUP-001',description:'Proveedor ficticio para la demostración.'},{name:'Servicios Técnicos Demo',supplierNumber:'SUP-002',description:'Mantenimiento y revisiones de ejemplo.'},{name:'Suministros Demo',supplierNumber:'SUP-003',description:'Material y consumibles ficticios.'}],accessLogs:[]
+};
+function loadDemoData(){
+ document.body.dataset.demo='true';
+ document.body.dataset.sync='ok';
+ document.body.classList.remove('auth-locked');
+ $('firebase-auth-fallback')?.remove();
+ const value=structuredClone(DEMO_DOCUMENT);appRevision='demo';appDocument=value;firebaseUser={email:'demo@example.com'};
+ centerRows.splice(0,centerRows.length,...value.center);pendingRows.splice(0,pendingRows.length,...value.pending);clientRows.splice(0,clientRows.length,...value.clients);caseRows.splice(0,caseRows.length,...value.cases);applicationRows.splice(0,applicationRows.length,...value.applications);improvementRows.splice(0,improvementRows.length,...value.improvements);templateRows.splice(0,templateRows.length,...value.templates);workPermitRows.splice(0,workPermitRows.length,...(value.workPermits||[]));procedureRows.splice(0,procedureRows.length,...value.procedures);remoteKurroLists=structuredClone(value.lists);providerContactsByName={};providerDirectory=structuredClone(value.providerDirectory);directoryRows.splice(0,directoryRows.length);
+ if($('sync-label'))$('sync-label').textContent='Vista de presentación · datos ficticios';
+ if($('top-sync-time'))$('top-sync-time').textContent='Sin conexión a Firebase';
+ if($('sync-time'))$('sync-time').textContent='Sin conexión a Firebase';
+ renderCenter();renderPending();renderClients();
+ try{refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs()}catch(error){console.warn('La demo se ha cargado con una vista parcial',error)}
+ document.querySelectorAll('[data-new-center],[data-new-pending],[data-new-client],[data-new-case],[data-new-application],[data-new-improvement],[data-new-provider],[data-new-template],[data-new-work-permit],[data-new-procedure]').forEach(node=>node.remove());
+ const account=$('firebase-auth-open');if(account)account.remove();
+ const badge=document.createElement('span');badge.className='demo-badge';badge.textContent='Vista de presentación · datos ficticios';document.querySelector('.top-actions')?.prepend(badge);
+}
 
 const $ = id => document.getElementById(id);
 if($('center-search'))$('center-search').placeholder='Buscar actividad, categoría, responsable, proveedor o comentarios';
@@ -174,7 +250,8 @@ document.querySelector('[data-new-pending]')?.addEventListener('click',()=>openP
 function setDataAlert(message){const alert=$('data-alert');if(!alert)return;alert.textContent=message;alert.hidden=!message}
 
 let kurroRefreshInFlight=false;
-function showSyncToast(message){const toast=$('toast');if(!toast)return;toast.textContent=message;toast.classList.add('show');clearTimeout(window.kurroToastTimer);window.kurroToastTimer=setTimeout(()=>toast.classList.remove('show'),2200)}
+function feedbackTone(message){const text=String(message||'').toLocaleLowerCase('es');if(/no se ha|no se pudo|no se puede|error|conflicto|sigue sin cambios|escribe |actualiza |comprueba|intenta de nuevo|caducado|no coincide/.test(text))return'error';if(/guardad|guardado|guardada|eliminad|copiad|copiado|añadid|actualizad|confirmad|completad/.test(text))return'success';return'info'}
+function showSyncToast(message){const toast=$('toast');if(!toast)return;toast.textContent=message;toast.classList.remove('success','error','info');toast.classList.add(feedbackTone(message),'show');toast.setAttribute('role','status');clearTimeout(window.kurroToastTimer);window.kurroToastTimer=setTimeout(()=>toast.classList.remove('show'),2800)}
 // Mantiene abiertas las sesiones en otros equipos al día sin volver a depender de Google Sheets.
 // El intervalo corto permite que un cambio guardado en Firebase aparezca normalmente en pocos segundos.
 setInterval(()=>{if(document.visibilityState==='visible')refreshKURROFromFirebase(true)},60000);
@@ -198,10 +275,10 @@ function dateFromEditor(value){const p=String(value||'').split('-');return p.len
 function canonicalFrequency(value){const raw=String(value||'').trim();if(!raw)return'Sin periodicidad';const normalized=sentenceCaseIfAllCaps(raw);const rules=[[/^(?:semanal|cada\s+semana)(.*)$/i,'Semanal'],[/^(?:mensual|cada\s+mes)(.*)$/i,'Mensual'],[/^(?:bimestral|cada\s+2\s+meses)(.*)$/i,'Bimestral'],[/^(?:trimestral|cada\s+3\s+meses)(.*)$/i,'Trimestral'],[/^(?:semestral|cada\s+6\s+meses)(.*)$/i,'Semestral'],[/^(?:anual|cada\s+1\s+año|1\s+año)(.*)$/i,'Anual'],[/^(?:trienal|cada\s+3\s+años?|3\s+años?)(.*)$/i,'Trienal'],[/^(?:quinquenal|cada\s+5\s+años?|5\s+años?)(.*)$/i,'Quinquenal']];for(const [pattern,label]of rules){const m=normalized.match(pattern);if(m)return`${label}${m[1]||''}`.trim()}return normalized?normalized.charAt(0).toLocaleUpperCase('es')+normalized.slice(1):'Sin periodicidad'}
 function displayFrequency(value){const text=canonicalFrequency(value);return text?text.charAt(0).toLocaleUpperCase('es')+text.slice(1):text}
 function frequencyChoice(value){const canonical=canonicalFrequency(value);const f=canonical.toLowerCase();if(f==='semanal')return'semanal';if(f==='mensual')return'mensual';if(f==='bimestral')return'bimestral';if(f==='trimestral')return'trimestral';if(f==='semestral')return'semestral';if(f==='anual')return'anual';if(f==='trienal')return'trienal';if(f==='quinquenal')return'quinquenal';if(f==='cuando aplique')return'Cuando aplique';if(f==='según cambios'||f==='segun cambios')return'Según cambios';if(!f||f==='sin periodicidad'||f==='no periódica')return'Sin periodicidad';return'custom'}
-function openCenterEditor(index){refreshKurroPeopleOptions();editorMessage($('center-editor'),'');const r=centerRows[index];if(!r)return;centerEditorIndex=index;[['activity',r.activity],['category',r.category],['owner',r.owner],['provider',canonicalProvider(r.provider)],['action',r.action]].forEach(([key,value])=>{const field=$(`edit-${key}`);if(field)field.value=value||''});const choice=frequencyChoice(r.frequency);$('edit-frequency').value=choice;$('edit-frequency-custom').value=choice==='custom'?canonicalFrequency(r.frequency):'';$('edit-frequency-custom').hidden=choice!=='custom';$('edit-last').value=dateForEditor(r.last);$('edit-next').value=dateForEditor(r.next);$('edit-status').value=effectiveStatus(r);if($('edit-type'))$('edit-type').value=r.type||'INTERNO';syncProviderField();refreshProviderContacts(r.providerContactId||'');$('delete-center-editor').hidden=false;$('editor-title').textContent=isOverdue(r)?'Registrar seguimiento':'Editar actividad';$('edit-last-label').textContent=isOverdue(r)?'Fecha de actuación':'Última revisión';$('save-center-editor').textContent=isOverdue(r)?'Guardar seguimiento':'Guardar cambios';$('center-editor').classList.add('open');$('center-editor').setAttribute('aria-hidden','false')}
+function openCenterEditor(index){refreshKurroPeopleOptions();editorMessage($('center-editor'),'');const r=centerRows[index];if(!r)return;centerEditorIndex=index;[['activity',r.activity],['category',r.category],['owner',r.owner],['provider',canonicalProvider(r.provider)],['action',r.action]].forEach(([key,value])=>{const field=$(`edit-${key}`);if(field)field.value=value||''});const choice=frequencyChoice(r.frequency);$('edit-frequency').value=choice;$('edit-frequency-custom').value=choice==='custom'?canonicalFrequency(r.frequency):'';$('edit-frequency-custom').hidden=choice!=='custom';$('edit-last').value=dateForEditor(r.last);$('edit-next').value=dateForEditor(r.next);$('edit-status').value=effectiveStatus(r);if($('edit-type'))$('edit-type').value=r.type||'INTERNO';syncProviderField();refreshProviderContacts(r.providerContactId||'');$('delete-center-editor').hidden=false;$('editor-title').textContent=isOverdue(r)?'Registrar seguimiento':'Editar seguimiento';$('edit-last-label').textContent=isOverdue(r)?'Fecha de actuación':'Última revisión';$('save-center-editor').textContent=isOverdue(r)?'Guardar seguimiento':'Guardar cambios';$('center-editor').classList.add('open');$('center-editor').setAttribute('aria-hidden','false')}
 function openNewCenterEditor(){refreshKurroPeopleOptions();editorMessage($('center-editor'),'');centerEditorIndex=-1;[['activity',''],['category',''],['owner',''],['provider',''],['action','']].forEach(([key,value])=>{$(`edit-${key}`).value=value});$('edit-frequency').value='Sin periodicidad';$('edit-frequency-custom').value='';$('edit-frequency-custom').hidden=true;$('edit-last').value='';$('edit-next').value='';$('edit-status').value='open';if($('edit-type'))$('edit-type').value='INTERNO';syncProviderField();refreshProviderContacts();toggleProviderContactForm(false);$('delete-center-editor').hidden=true;$('editor-title').textContent='Nueva acción';$('edit-last-label').textContent='Última revisión';$('save-center-editor').textContent='Guardar cambios';$('center-editor').classList.add('open');$('center-editor').setAttribute('aria-hidden','false')}
 function closeCenterEditor(){if(!allowEditorClose('center-editor'))return;$('center-editor').classList.remove('open');$('center-editor').setAttribute('aria-hidden','true');centerEditorIndex=null}
-function syncProviderField(){const field=$('edit-provider-field'),contactField=$('provider-contact-field'),type=$('edit-type'),input=$('edit-provider');if(!field||!type)return;const external=type.value==='EXTERNO',hasExternalProvider=!!input?.value&&input.value!=='Ninguno';field.hidden=!external;if(input){input.disabled=!external;if(!external)input.value='Ninguno'}if(contactField){contactField.hidden=external&&!hasExternalProvider;const label=$('provider-contact-label'),help=$('provider-contact-help');if(label)label.textContent=external?'Contacto del proveedor':'Contacto interno';if(help)help.textContent=external?'Busca un contacto de la empresa seleccionada.':'Busca una persona del centro.'}if(!external||!hasExternalProvider)toggleProviderContactForm(false);refreshProviderContacts($('edit-provider-contact')?.value||'')}
+function syncProviderField(){const field=$('edit-provider-field'),contactField=$('provider-contact-field'),type=$('edit-type'),input=$('edit-provider');if(!field||!type)return;const external=type.value==='EXTERNO',hasExternalProvider=!!input?.value&&input.value!=='Ninguno';field.hidden=!external;if(input){input.disabled=!external;if(!external)input.value='Ninguno'}if(contactField){contactField.hidden=external&&!hasExternalProvider;const label=$('provider-contact-label'),help=$('provider-contact-help');if(label)label.textContent=external?'Contacto del proveedor':'Contacto interno';if(help)help.textContent=external?'Busca un contacto de la empresa seleccionada.':'Busca una persona del centro.';const contactSearch=$('edit-provider-contact-search');if(contactSearch)contactSearch.placeholder=external?'Buscar contacto del proveedor…':'Buscar contacto interno…';if(input)input.setAttribute('aria-label','Proveedor externo')}if(!external||!hasExternalProvider)toggleProviderContactForm(false);refreshProviderContacts($('edit-provider-contact')?.value||'')}
 document.querySelectorAll('[data-close-editor]').forEach(button=>button.addEventListener('click',closeCenterEditor));$('edit-frequency')?.addEventListener('change',()=>{$('edit-frequency-custom').hidden=$('edit-frequency').value!=='custom'});$('edit-type')?.addEventListener('change',syncProviderField);$('edit-provider')?.addEventListener('change',()=>{toggleProviderContactForm(false);refreshProviderContacts();syncProviderField()});
 document.querySelector('[data-new-center]')?.addEventListener('click',openNewCenterEditor);$('delete-center-editor')?.addEventListener('click',deleteCenterEditor);
 let clientRows=[],clientEditorIndex=-1,clientsLoading=true;
@@ -303,15 +380,15 @@ function renderClients(){
   const priority=$('client-priority')?.value||'all';
   const status=$('client-status')?.value||'all';
   clientFilterValue=client;
-  if(clientsLoading&&!clientRows.length){table.innerHTML='<tr><td colspan="10" class="empty">Cargando gestiones reales desde Firebase…</td></tr>';if($('client-count'))$('client-count').textContent='Cargando…';return}
+  if(clientsLoading&&!clientRows.length){table.innerHTML='<tr><td colspan="9" class="empty">Cargando gestiones reales desde Firebase…</td></tr>';if($('client-count'))$('client-count').textContent='Cargando…';return}
   const rows=clientRows.filter(row=>(client==='all'||String(row.client||'')===client)&&(priority==='all'||row.priority===priority)&&(status==='all'||row.status===status)&&[row.clientNumber,row.client,row.contact,row.text,row.priority,row.status,row.comments].join(' ').toLocaleLowerCase('es').includes(q));
   table.innerHTML=rows.length?rows.map(row=>{
     const index=clientRows.indexOf(row);
     const number=String(row.clientNumber??'').trim();
     const numberHtml=number?`<button type="button" class="client-number-copy" data-copy-client-number="${htmlEscape(number)}" aria-label="Copiar número de cliente ${htmlEscape(number)}" title="Copiar número de cliente">${htmlEscape(number)}</button>`:'<span class="muted">Sin indicar</span>';
     const statusHtml=row.status==='REALIZADO'?'<span class="status done">REALIZADO</span>':row.status==='EN PROCESO'?'<span class="status process">EN CURSO</span>':'<span class="status open">PENDIENTE</span>';
-    return `<tr class="group-colored" style="${groupColorStyle(row.client)}"><td>${statusHtml}</td><td>${numberHtml}</td><td><strong class="group-label">${htmlEscape(row.client||'Sin asignar')}</strong></td><td>${htmlEscape(row.contact||'Sin contacto')}</td><td>${htmlEscape(row.text||'')}</td><td><span class="priority ${row.priority==='ALTA'?'priority-high':''}">${htmlEscape(row.priority||'NORMAL')}</span></td><td class="date">${htmlEscape(row.date||'Sin fecha')}</td><td class="date">${htmlEscape(row.updated||'Sin fecha')}</td><td>${htmlEscape(row.comments||'Sin comentarios')}</td><td><button type="button" class="edit-btn" onclick="openClientEditor(${index})">Editar</button></td></tr>`;
-  }).join(''):'<tr><td colspan="10" class="empty">No hay resultados con estos filtros.</td></tr>';
+    return `<tr class="group-colored" style="${groupColorStyle(row.client)}"><td>${statusHtml}</td><td>${numberHtml}</td><td><strong class="group-label">${htmlEscape(row.client||'Sin asignar')}</strong></td><td>${htmlEscape(row.contact||'Sin contacto')}</td><td>${htmlEscape(row.text||'')}</td><td><span class="priority ${row.priority==='ALTA'?'priority-high':''}">${htmlEscape(row.priority||'NORMAL')}</span></td><td class="date">${htmlEscape(row.date||'Sin fecha')}</td><td class="date">${htmlEscape(row.updated||'Sin fecha')}</td><td><button type="button" class="edit-btn" onclick="openClientEditor(${index})">Ver ficha</button></td></tr>`;
+  }).join(''):'<tr><td colspan="9" class="empty">No hay resultados con estos filtros.</td></tr>';
   table.querySelectorAll('[data-copy-client-number]').forEach(button=>button.addEventListener('click',()=>copyClientNumber(button.dataset.copyClientNumber)));
   if($('client-heading'))$('client-heading').textContent=client==='all'?'Todas las gestiones':`Gestiones con ${client}`;
   if($('client-count'))$('client-count').textContent=`${rows.length} registros`;
@@ -382,15 +459,16 @@ function restoreViewFilters(view){
   (VIEW_FILTER_FIELDS[view]||[]).forEach(id=>{const node=$(id);if(node&&saved[id]!==undefined)node.value=saved[id]});
 }
 document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>{
- const titles={center:'Control del centro',templates:'Plantillas',procedures:'Procedimientos',providers:'Proveedores',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',applications:'Aplicaciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'};
+ const titles={center:'Control del centro',templates:'Plantillas',workPermits:'Permisos de trabajo',procedures:'Procedimientos',providers:'Proveedores',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',applications:'Aplicaciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'};
   if($('page-title'))$('page-title').textContent=titles[button.dataset.view]||'Centro';
 }));
 
 // Firebase es la única fuente de datos.
 function firebaseAuthMessage(text){const node=$('firebase-auth-message');if(node)node.textContent=text||''}
-function openFirebaseAuth(){const modal=$('firebase-auth');if(!modal)return;const authenticated=!!firebaseUser,password=$('firebase-password'),passwordLabel=password?.closest('label');if(passwordLabel)passwordLabel.hidden=authenticated;$('firebase-auth-description').textContent=authenticated?'Sesión iniciada en este equipo.':'Usa el acceso de Optimizia para abrir y guardar tus datos en Firebase.';$('firebase-auth-create').hidden=authenticated;$('firebase-auth-login').hidden=authenticated;$('firebase-auth-logout').hidden=!authenticated;modal.classList.add('open');(authenticated?$('firebase-auth-logout'):password)?.focus()}
+function openFirebaseAuth(){const modal=$('firebase-auth');if(!modal)return;const authenticated=!!firebaseUser,password=$('firebase-password'),passwordLabel=password?.closest('label');if(passwordLabel)passwordLabel.hidden=authenticated;$('firebase-auth-description').textContent=authenticated?'Sesión iniciada en este equipo. Puedes cambiar la contraseña desde aquí.':'Usa el acceso de Optimizia para abrir y guardar tus datos en Firebase.';$('firebase-profile').hidden=!authenticated;$('firebase-auth-create').hidden=authenticated;$('firebase-auth-login').hidden=authenticated;$('firebase-auth-logout').hidden=!authenticated;const changeDisplay=authenticated?'grid':'none';$('firebase-password-current-label').hidden=!authenticated;$('firebase-password-current-label').style.display=changeDisplay;$('firebase-password-change-label').hidden=!authenticated;$('firebase-password-change-label').style.display=changeDisplay;$('firebase-password-confirm-label').hidden=!authenticated;$('firebase-password-confirm-label').style.display=changeDisplay;$('firebase-password-change-button').hidden=!authenticated;modal.classList.add('open');(authenticated?$('firebase-password-change'):password)?.focus()}
 function closeFirebaseAuth(force=false){if(document.body.classList.contains('auth-locked')&&!force)return;$('firebase-auth')?.classList.remove('open');firebaseAuthMessage('')}
 function logoutFirebaseRest(){if(editorBusy||document.querySelector('.modal.open:not(#firebase-auth)')){firebaseAuthMessage('Guarda o cierra el formulario antes de cerrar sesión.');return}if(!confirm('¿Cerrar sesión en este equipo?'))return;clearRestSession();firebaseUser=null;window.location.reload()}
+async function changeFirebasePassword(){const current=$('firebase-password-current')?.value||'',next=$('firebase-password-change')?.value||'',confirmPassword=$('firebase-password-confirm')?.value||'';if(!firebaseUser||!restIdToken){firebaseAuthMessage('Inicia sesión para cambiar la contraseña.');return}if(current.length<6){firebaseAuthMessage('Escribe primero tu contraseña actual.');return}if(next.length<6){firebaseAuthMessage('La nueva contraseña debe tener al menos 6 caracteres.');return}if(next!==confirmPassword){firebaseAuthMessage('Las contraseñas no coinciden.');return}const button=$('firebase-password-change-button');if(button){button.disabled=true;button.classList.add('is-loading');button.innerHTML='<span class="auth-spinner" aria-hidden="true"></span>Guardando…'}try{await restAuth('login',current);let response=await fetchWithTimeout('https://identitytoolkit.googleapis.com/v1/accounts:update?key='+FIREBASE_CONFIG.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:restIdToken,password:next,returnSecureToken:true})});if(response.status===401&&restRefreshToken){await refreshRestSession();response=await fetchWithTimeout('https://identitytoolkit.googleapis.com/v1/accounts:update?key='+FIREBASE_CONFIG.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:restIdToken,password:next,returnSecureToken:true})})}let data=await response.json();const authError=String(data.error?.message||'');if(!response.ok&&restRefreshToken&&['INVALID_ID_TOKEN','TOKEN_EXPIRED','USER_TOKEN_EXPIRED'].some(code=>authError.includes(code))){await refreshRestSession();response=await fetchWithTimeout('https://identitytoolkit.googleapis.com/v1/accounts:update?key='+FIREBASE_CONFIG.apiKey,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:restIdToken,password:next,returnSecureToken:true})});data=await response.json()}if(!response.ok)throw Object.assign(new Error(data.error?.message||'PASSWORD_UPDATE_ERROR'),{code:data.error?.message});restIdToken=data.idToken||restIdToken;restRefreshToken=data.refreshToken||restRefreshToken;saveRestSession();$('firebase-password-current').value='';$('firebase-password-change').value='';$('firebase-password-confirm').value='';firebaseAuthMessage('Contraseña actualizada correctamente.');showSyncToast('Contraseña actualizada correctamente')}catch(error){const code=String(error.code||error.message||'');firebaseAuthMessage(code.includes('WEAK_PASSWORD')||code.includes('PASSWORD_DOES_NOT_MEET_REQUIREMENTS')?'La contraseña debe tener al menos 6 caracteres.':code.includes('INVALID_PASSWORD')||code.includes('INVALID_LOGIN_CREDENTIALS')?'La contraseña actual no es correcta.':code.includes('OPERATION_NOT_ALLOWED')?'El cambio de contraseña no está habilitado en Firebase.':code.includes('TOKEN_EXPIRED')||code.includes('INVALID_ID_TOKEN')?'La sesión ha caducado. Cierra sesión y vuelve a entrar.':'No se ha podido cambiar la contraseña. Comprueba la contraseña actual e inténtalo de nuevo.')}finally{if(button){button.disabled=false;button.classList.remove('is-loading');button.textContent='Cambiar contraseña'}}}
 function setFirebaseAuthBusy(busy,mode){const modal=$('firebase-auth');if(modal)modal.setAttribute('aria-busy',busy?'true':'false');['firebase-auth-login','firebase-auth-create'].forEach(id=>{const button=$(id);if(!button)return;if(!button.dataset.defaultText)button.dataset.defaultText=button.textContent;button.disabled=busy;if(busy&&((mode==='create'&&id==='firebase-auth-create')||(mode!=='create'&&id==='firebase-auth-login'))){button.classList.add('is-loading');button.innerHTML=`<span class="auth-spinner" aria-hidden="true"></span>${mode==='create'?'Creando…':'Entrando…'}`}else{button.classList.remove('is-loading');button.textContent=button.dataset.defaultText}});const password=$('firebase-password');if(password)password.disabled=busy}
 // Firebase REST fallback: algunos navegadores bloquean las librerías CDN de Firebase.
 // La aplicación puede autenticarse y leer/escribir Firestore sin depender de ellas.
@@ -428,7 +506,7 @@ let restRefreshInFlight=null;
 async function refreshRestSession(){if(!restRefreshToken)throw new Error('FIREBASE_SESSION_EXPIRED');if(restRefreshInFlight)return restRefreshInFlight;restRefreshInFlight=(async()=>{const response=await fetchWithTimeout('https://securetoken.googleapis.com/v1/token?key='+FIREBASE_CONFIG.apiKey,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(restRefreshToken)});const data=await response.json();if(!response.ok)throw Object.assign(new Error(data.error?.message||'TOKEN_REFRESH_ERROR'),{code:data.error?.message});restIdToken=data.id_token;restRefreshToken=data.refresh_token||restRefreshToken;saveRestSession();return data})().finally(()=>{restRefreshInFlight=null});return restRefreshInFlight}
 async function restFetch(url,options={},retry=true){const headers={...(options.headers||{}),Authorization:'Bearer '+restIdToken};const response=await fetchWithTimeout(url,{...options,headers});if(response.status===401&&retry&&restRefreshToken){await refreshRestSession();return restFetch(url,options,false)}return response}
 async function submitFirebaseRest(mode){const password=$('firebase-password')?.value||'';if(password.length<6){firebaseAuthMessage('La contraseña debe tener al menos 6 caracteres.');return}setFirebaseAuthBusy(true,mode);try{firebaseAuthMessage(mode==='create'?'Creando tu acceso…':'Entrando…');await restAuth(mode,password);closeFirebaseAuth(true);await finishFirebaseRest()}catch(error){const code=String(error.code||error.message||'');firebaseAuthMessage(code.includes('FIREBASE_QUOTA_EXCEEDED')?'Firebase ha alcanzado el límite diario. Los datos reales volverán a estar disponibles cuando se restablezca el servicio.':code.includes('EMAIL_EXISTS')?'Ese acceso ya existe. Pulsa Entrar.':code.includes('INVALID_PASSWORD')||code.includes('EMAIL_NOT_FOUND')||code.includes('INVALID_LOGIN_CREDENTIALS')?'La contraseña no es correcta o el acceso aún no existe.':code.includes('INVALID_API_KEY')?'La clave de Firebase no está autorizada para esta web.':code.includes('OPERATION_NOT_ALLOWED')?'El acceso por correo y contraseña no está habilitado.':'No se ha podido completar el acceso: '+(code||'error de conexión'))}finally{setFirebaseAuthBusy(false,mode)}}
-function addFirebaseRestUI(){if($('firebase-auth'))return;document.body.insertAdjacentHTML('beforeend',`<div id="firebase-auth" class="modal" aria-hidden="true"><div class="modal-card pending-editor-card" role="dialog" aria-modal="true"><div class="modal-heading"><div><p class="eyebrow">ACCESO PRIVADO</p><h2>Entrar en Aroa Gestión</h2></div><button class="modal-close" type="button" aria-label="Cerrar" id="firebase-auth-close">×</button></div><p id="firebase-auth-description" class="pending-editor-note">Usa el acceso de Optimizia para abrir y guardar tus datos en Firebase.</p><label class="editor-grid" style="display:grid;gap:6px;color:#557078;font-size:13px;font-weight:700">Correo electrónico<input value="${FIREBASE_ALLOWED_EMAIL}" disabled></label><label style="display:grid;gap:6px;margin-top:14px;color:#557078;font-size:13px;font-weight:700">Contraseña<input id="firebase-password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"></label><p id="firebase-auth-message" class="pending-editor-note" aria-live="polite"></p><div class="modal-actions"><button class="secondary" type="button" id="firebase-auth-cancel">Cancelar</button><button class="secondary" type="button" id="firebase-auth-logout" hidden>Cerrar sesión</button><button class="secondary" type="button" id="firebase-auth-create">Crear mi acceso</button><button class="primary" type="button" id="firebase-auth-login">Entrar</button></div></div></div>`);$('firebase-auth-close').addEventListener('click',closeFirebaseAuth);$('firebase-auth-cancel').addEventListener('click',closeFirebaseAuth);$('firebase-auth-logout').addEventListener('click',logoutFirebaseRest);$('firebase-auth-login').addEventListener('click',()=>submitFirebaseRest('login'));$('firebase-auth-create').addEventListener('click',()=>submitFirebaseRest('create'));$('firebase-password').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('firebase-auth-login').click()}});const top=document.querySelector('.top-actions');if(top&&!$('firebase-auth-open')){const button=document.createElement('button');button.id='firebase-auth-open';button.className='refresh-button';button.textContent='Acceso privado';button.addEventListener('click',openFirebaseAuth);top.insertBefore(button,top.firstChild)}}
+function addFirebaseRestUI(){if($('firebase-auth'))return;document.body.insertAdjacentHTML('beforeend',`<div id="firebase-auth" class="modal" aria-hidden="true"><div class="modal-card pending-editor-card" role="dialog" aria-modal="true"><div class="modal-heading"><div><p class="eyebrow">ACCESO PRIVADO</p><h2>Entrar en Aroa Gestión</h2></div><button class="modal-close" type="button" aria-label="Cerrar" id="firebase-auth-close">×</button></div><p id="firebase-auth-description" class="pending-editor-note">Usa el acceso de Optimizia para abrir y guardar tus datos en Firebase.</p><div id="firebase-profile" hidden><div class="account-profile-grid"><label>Nombre<input value="Aroa Rodríguez" disabled></label><label>Centro<input value="Centro Fuenlabrada" disabled></label><label class="editor-wide">Correo electrónico<input value="${FIREBASE_ALLOWED_EMAIL}" disabled></label></div><p class="account-password-note">La contraseña actual no se puede mostrar. Puedes cambiarla usando los campos de abajo.</p></div><label class="editor-grid" style="display:grid;gap:6px;color:#557078;font-size:13px;font-weight:700">Correo electrónico<input value="${FIREBASE_ALLOWED_EMAIL}" disabled></label><label style="display:grid;gap:6px;margin-top:14px;color:#557078;font-size:13px;font-weight:700">Contraseña<div class="password-field"><input id="firebase-password" type="password" autocomplete="current-password" placeholder="Mínimo 6 caracteres"><button type="button" class="password-eye" data-password-target="firebase-password" aria-label="Mostrar contraseña">◉</button></div></label><p id="firebase-auth-message" class="pending-editor-note" aria-live="polite"></p><label id="firebase-password-current-label" style="display:none;gap:6px;margin-top:14px;color:#557078;font-size:13px;font-weight:700">Contraseña actual<div class="password-field"><input id="firebase-password-current" type="password" autocomplete="current-password" placeholder="Escribe tu contraseña actual"><button type="button" class="password-eye" data-password-target="firebase-password-current" aria-label="Mostrar contraseña">◉</button></div></label><label id="firebase-password-change-label" style="display:none;gap:6px;margin-top:14px;color:#557078;font-size:13px;font-weight:700">Nueva contraseña<div class="password-field"><input id="firebase-password-change" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"><button type="button" class="password-eye" data-password-target="firebase-password-change" aria-label="Mostrar contraseña">◉</button></div></label><label id="firebase-password-confirm-label" style="display:none;gap:6px;margin-top:14px;color:#557078;font-size:13px;font-weight:700">Repite la nueva contraseña<div class="password-field"><input id="firebase-password-confirm" type="password" autocomplete="new-password" placeholder="Repite la contraseña"><button type="button" class="password-eye" data-password-target="firebase-password-confirm" aria-label="Mostrar contraseña">◉</button></div></label><div class="modal-actions"><button class="secondary" type="button" id="firebase-auth-cancel">Cancelar</button><button class="secondary" type="button" id="firebase-auth-logout" hidden>Cerrar sesión</button><button class="secondary" type="button" id="firebase-auth-create">Crear mi acceso</button><button class="secondary" type="button" id="firebase-password-change-button" hidden>Cambiar contraseña</button><button class="primary" type="button" id="firebase-auth-login">Entrar</button></div></div></div>`);$('firebase-auth-close').addEventListener('click',closeFirebaseAuth);$('firebase-auth-cancel').addEventListener('click',closeFirebaseAuth);$('firebase-auth-logout').addEventListener('click',logoutFirebaseRest);$('firebase-auth-login').addEventListener('click',()=>submitFirebaseRest('login'));$('firebase-auth-create').addEventListener('click',()=>submitFirebaseRest('create'));$('firebase-password-change-button').addEventListener('click',changeFirebasePassword);document.querySelectorAll('.password-eye').forEach(button=>button.addEventListener('click',()=>{const input=$(button.dataset.passwordTarget);if(!input)return;const visible=input.type==='text';input.type=visible?'password':'text';button.textContent=visible?'◉':'◉';button.setAttribute('aria-label',visible?'Mostrar contraseña':'Ocultar contraseña')}));['firebase-password-change','firebase-password-confirm'].forEach(id=>$(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();changeFirebasePassword()}}));$('firebase-password').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$('firebase-auth-login').click()}});const brand=$('brand-account');if(brand){brand.addEventListener('click',openFirebaseAuth);brand.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openFirebaseAuth()}})}const top=document.querySelector('.top-actions');if(top&&!$('firebase-auth-open')){const button=document.createElement('button');button.id='firebase-auth-open';button.className='refresh-button';button.textContent='Acceso privado';button.addEventListener('click',openFirebaseAuth);top.insertBefore(button,top.firstChild)}}
 function accessBrowserLabel(){const ua=navigator.userAgent||'';if(/Edg\//i.test(ua))return'Edge';if(/Chrome\//i.test(ua))return'Chrome';if(/Firefox\//i.test(ua))return'Firefox';if(/Safari\//i.test(ua))return'Safari';return'Navegador web'}
 function accessDeviceLabel(){const platform=navigator.userAgentData?.platform||navigator.platform||'';if(/mac/i.test(platform))return'Ordenador Mac';if(/win/i.test(platform))return'Ordenador Windows';if(/linux/i.test(platform))return'Ordenador Linux';if(/iphone|ipad/i.test(navigator.userAgent||''))return'iPhone / iPad';if(/android/i.test(navigator.userAgent||''))return'Dispositivo Android';return'Dispositivo no identificado'}
 function renderAccessLogs(){const body=$('access-table');if(!body)return;const rows=Array.isArray(appDocument.accessLogs)?[...appDocument.accessLogs].sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))):[];body.innerHTML=rows.length?rows.map(row=>`<tr><td>${htmlEscape(row.at?new Date(row.at).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Sin fecha')}</td><td>${htmlEscape(row.account||'Sin indicar')}</td><td>${htmlEscape(row.device||'Sin identificar')}</td><td>${htmlEscape(row.browser||'Sin identificar')}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Todavía no hay accesos registrados.</td></tr>';$('access-count').textContent=`${rows.length} accesos`}
@@ -439,7 +517,7 @@ async function finishFirebaseRest(){
   if(ok){closeFirebaseAuth(true);resetIdleTimer();await recordAccess();await ensureEvidenceTestLine();unlockPrivateApp()}
   else{firebaseUser=null;document.body.classList.add('auth-locked');firebaseAuthMessage('No se han podido cargar los datos de Firebase. Pulsa Entrar para reintentarlo.');openFirebaseAuth()}
 }
-async function startFirebaseRest(){addFirebaseRestUI();if(restRefreshToken){try{await refreshRestSession();await finishFirebaseRest();return}catch(error){clearRestSession()}}openFirebaseAuth()}
+async function startFirebaseRest(){if(DEMO_MODE){setTimeout(loadDemoData,0);return}addFirebaseRestUI();if(restRefreshToken){try{await refreshRestSession();await finishFirebaseRest();return}catch(error){clearRestSession()}}openFirebaseAuth()}
 
 
 // Descarga una copia de trabajo con los datos que están visibles tras la última sincronización.
@@ -583,6 +661,7 @@ function centerInternalContactName(row){return (providerContactsByName[INTERNAL_
 function refreshKURROMetrics(){renderSimpleCenterSummary()}
 let dataLoadInFlight=null;
 async function refreshKURROFromFirebase(silent=false){
+ if(DEMO_MODE)return false;
  if(!firebaseUser||editorBusy||directoryImportBusy||kurroRefreshInFlight||document.querySelector('.modal.open'))return false;
  kurroRefreshInFlight=true;
  try{let ok=await loadRemoteData();if(ok)await ensureEvidenceTestLine();if($('directory-view')?.classList.contains('active-view')){if(!silent)directoryLoaded=false;ok=await loadDirectoryFromFirebase()&&ok}if(!silent&&ok)showSyncToast('Datos actualizados desde Firebase');return ok}finally{kurroRefreshInFlight=false}
@@ -593,7 +672,7 @@ $('client-filter-client').addEventListener('change',renderClients);
 $('center-date-filter').addEventListener('change',renderCenter);
 $('center-evidence-filter')?.addEventListener('change',()=>{renderCenter();saveViewFilters('center')});
 $('center-sort')?.remove();
- renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderProcedures();renderImprovements();
+ renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderImprovements();
 startFirebaseRest();
 function init(){
  window.person='all';
@@ -602,7 +681,7 @@ function init(){
  document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.nav-item').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-current',b===button?'page':'false')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active-view',v.id===button.dataset.view+'-view'));
-  $('page-title').textContent={center:'Control del centro',templates:'Plantillas',procedures:'Procedimientos',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'}[button.dataset.view];
+  $('page-title').textContent={center:'Control del centro',templates:'Plantillas',workPermits:'Permisos de trabajo',procedures:'Procedimientos',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'}[button.dataset.view];
   if(button.dataset.view==='directory')loadDirectoryFromFirebase();if(button.dataset.view==='providers')renderProviders();if(button.dataset.view==='applications')renderApplications();
  }));
  ['center-search','center-category','center-status'].forEach(id=>$(id)?.addEventListener('input',()=>{renderCenter();saveViewFilters('center')}));
@@ -617,7 +696,7 @@ function init(){
  restoreViewFilters('center');restoreViewFilters('pending');restoreViewFilters('clients');restoreViewFilters('cases');
  $('pending-status').value='all';
  window.person=$('pending-person')?.value||'all';
- renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderProcedures();renderProviders();renderImprovements();renderDirectory();
+ renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderDirectory();
 }
 
 // Allocate colors from the complete canonical list, consistently on every device.
@@ -655,6 +734,29 @@ async function saveTemplateEditor(){
 }
 async function deleteTemplateEditor(){if(templateEditorIndex<0||!confirm('¿Quieres eliminar esta plantilla?'))return;const next=templateRows.filter((_,index)=>index!==templateEditorIndex);const payload=structuredClone(appDocument);payload.templates=next;payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);closeTemplateEditor();showSyncToast('Plantilla eliminada')}catch(error){showSyncToast('No se ha podido eliminar la plantilla.')}}
 document.querySelector('[data-new-template]')?.addEventListener('click',()=>openTemplateEditor());document.querySelectorAll('[data-close-template]').forEach(button=>button.addEventListener('click',closeTemplateEditor));$('save-template-editor')?.addEventListener('click',saveTemplateEditor);$('delete-template-editor')?.addEventListener('click',deleteTemplateEditor);$('template-search')?.addEventListener('input',renderTemplates);$('template-clear-search')?.addEventListener('click',()=>{$('template-search').value='';renderTemplates()});
+
+let workPermitEditorIndex=-1;
+function renderWorkPermits(){
+ const query=String($('work-permit-search')?.value||'').trim().toLocaleLowerCase('es');
+ const rows=workPermitRows.filter(row=>String(row.name||'').toLocaleLowerCase('es').includes(query));
+ const body=$('work-permit-table'); if(!body)return;
+ body.innerHTML=rows.length?rows.map(row=>{const index=workPermitRows.indexOf(row);return `<article class="template-card" role="listitem"><div class="template-card-icon" aria-hidden="true">🦺</div><div class="template-card-content"><h4>${htmlEscape(row.name||'Sin nombre')}</h4><div class="template-card-actions">${row.url?`<a class="center-evidence-link template-open-link" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir permiso de trabajo" title="Abrir permiso de trabajo">⇩</a>`:'<span class="center-evidence-link evidence-missing" role="img" aria-label="Enlace pendiente" title="Enlace pendiente">⇩</span>'}<button class="edit-btn" type="button" onclick="openWorkPermitEditor(${index})">Editar</button></div></div></article>`}).join(''):'<div class="empty template-empty">No hay permisos ni checklists que coincidan con la búsqueda.</div>';
+ $('work-permit-count').textContent=`${rows.length} documentos`;
+ if($('work-permit-hero-summary'))$('work-permit-hero-summary').textContent=`· ${rows.length} disponibles`;
+}
+function openWorkPermitEditor(index=-1){workPermitEditorIndex=index;const row=index<0?{}:workPermitRows[index]||{};$('work-permit-edit-name').value=row.name||'';$('work-permit-edit-url').value=row.url||'';$('work-permit-editor-title').textContent=index<0?'Nuevo permiso de trabajo':'Editar permiso de trabajo';$('delete-work-permit-editor').hidden=index<0;$('work-permit-editor').classList.add('open');$('work-permit-editor').setAttribute('aria-hidden','false');$('work-permit-edit-name').focus()}
+function closeWorkPermitEditor(){if(!$('work-permit-editor'))return;$('work-permit-editor').classList.remove('open');$('work-permit-editor').setAttribute('aria-hidden','true');workPermitEditorIndex=-1}
+async function saveWorkPermitEditor(){
+ if(!firebaseUser||!appRevision){showSyncToast('Actualiza los datos de Firebase antes de guardar.');return}
+ const name=$('work-permit-edit-name').value.trim(),url=$('work-permit-edit-url').value.trim();
+ if(!name){showSyncToast('Escribe el nombre del permiso o checklist.');return}
+ if(url){try{if(new URL(url).protocol!=='https:')throw new Error()}catch{showSyncToast('Añade un enlace HTTPS válido de SharePoint.');return}}
+ const next=structuredClone(workPermitRows);const item={id:workPermitEditorIndex<0?crypto.randomUUID():(next[workPermitEditorIndex]?.id||crypto.randomUUID()),name,url};if(workPermitEditorIndex<0)next.push(item);else next[workPermitEditorIndex]=item;
+ const payload=structuredClone(appDocument);payload.workPermits=next;payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();
+ try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);closeWorkPermitEditor();showSyncToast('Permiso de trabajo guardado')}catch(error){showSyncToast(error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar e inténtalo de nuevo.':'No se ha podido guardar el permiso de trabajo.')}
+}
+async function deleteWorkPermitEditor(){if(workPermitEditorIndex<0||!confirm('¿Quieres eliminar este permiso de trabajo?'))return;const next=workPermitRows.filter((_,index)=>index!==workPermitEditorIndex);const payload=structuredClone(appDocument);payload.workPermits=next;payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);closeWorkPermitEditor();showSyncToast('Permiso de trabajo eliminado')}catch(error){showSyncToast('No se ha podido eliminar el permiso de trabajo.')}}
+document.querySelector('[data-new-work-permit]')?.addEventListener('click',()=>openWorkPermitEditor());document.querySelectorAll('[data-close-work-permit]').forEach(button=>button.addEventListener('click',closeWorkPermitEditor));$('save-work-permit-editor')?.addEventListener('click',saveWorkPermitEditor);$('delete-work-permit-editor')?.addEventListener('click',deleteWorkPermitEditor);$('work-permit-search')?.addEventListener('input',renderWorkPermits);$('work-permit-clear-search')?.addEventListener('click',()=>{$('work-permit-search').value='';renderWorkPermits()});
 
 let procedureEditorIndex=-1;
 function procedureStatusClass(status){return {'Implementado':'done','Aceptado':'process','Enviado':'process','En proceso':'process','Pendiente':'open'}[status]||'open'}
@@ -810,6 +912,7 @@ function mergeConcurrentDocument(latest,next){
  return merged;
 }
 async function writeDocument(collection,id,value,revision,retry=true){
+ if(DEMO_MODE)throw new Error('La demo no permite guardar datos reales.');
  const condition=revision?{'currentDocument.updateTime':revision}:{'currentDocument.exists':'false'};
  const response=await restFetch(documentURL(collection,id)+'?'+new URLSearchParams(condition),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fireFields(value)})});
  if(!response.ok){
@@ -833,9 +936,10 @@ function applyConfirmedDocument(doc){
  centerRows.splice(0,centerRows.length,...value.center);pendingRows.splice(0,pendingRows.length,...value.pending);clientRows.splice(0,clientRows.length,...value.clients);caseRows.splice(0,caseRows.length,...(Array.isArray(value.cases)?value.cases:[]));appDocument.cases=structuredClone(caseRows);applicationRows.splice(0,applicationRows.length,...(Array.isArray(value.applications)?value.applications:[]));appDocument.applications=structuredClone(applicationRows);
  improvementRows.splice(0,improvementRows.length,...(Array.isArray(value.improvements)?value.improvements:[]));
  templateRows.splice(0,templateRows.length,...appDocument.templates);
+ workPermitRows.splice(0,workPermitRows.length,...(appDocument.workPermits||[]));
  procedureRows.splice(0,procedureRows.length,...appDocument.procedures);
  remoteKurroLists=structuredClone(value.lists||{});providerContactsByName=structuredClone(value.providerContacts||{});providerDirectory=Array.isArray(value.providerDirectory)?structuredClone(value.providerDirectory):[];clientsLoading=false;
- refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderProcedures();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs();
+ refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs();
  markSyncSuccess();setDataAlert('');
 }
 function sapCategory(provider){const name=String(provider||'').toLocaleUpperCase('es');if(/ESTRUCTURAS/.test(name))return 'Mejora';if(/NOVODINAMICA/.test(name))return 'Equipamiento';if(/ORION/.test(name))return 'Formación';if(/CYRASA|RISC|APAVE|EUROCONTROL|MOVISTAR|WATERFIRE|ESPAIS DE SALUT/.test(name))return 'Seguridad / cumplimiento';if(/LINDE|PROPERVALL|MANTENIMIENTOS|PUERTAS|BRICOLAJES/.test(name))return 'Reparación / mantenimiento';if(/DOMENECH|KALAMAZOO|VIVA AQUA|FIC SUMINISTROS/.test(name))return 'Suministro / consumible';if(/ANTICIMEX|ISS FACILITY|DIAGONAL|VITALIS|E COORDINA|IPAT/.test(name))return 'Servicio';return 'Otro'}
@@ -844,6 +948,7 @@ async function mergeImportedImprovementRows(importRows){const sapByOrder=new Map
 async function importSapWorkbook(file){if(!firebaseUser){showSyncToast('Inicia sesión para importar el Excel');openFirebaseAuth();return}if(typeof XLSX==='undefined'){showSyncToast('Excel todavía está cargando. Espera un momento y vuelve a intentarlo');return}try{const data=await file.arrayBuffer(),book=XLSX.read(data,{type:'array',cellDates:false}),sheet=book.Sheets[book.SheetNames[0]],matrix=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''});const headers=(matrix.shift()||[]).map(v=>String(v).trim()),idx=key=>headers.indexOf(key),z=idx('Documento de compras'),supplier=idx('Acreedor'),provider=idx('Nombre del proveedor'),reference=idx('Referencia'),gross=idx('Impte.bruto factura'),posted=idx('Fecha contabiliz.'),invoice=idx('Nº documento factura MM');if([z,supplier,provider,reference,gross,posted].some(i=>i<0))throw new Error('No se han encontrado las columnas SAP necesarias.');const groups=new Map();matrix.forEach(row=>{const order=String(row[z]??'').trim();if(!/^4\d{6,}$/.test(order))return;if(!groups.has(order))groups.set(order,[]);groups.get(order).push(row)});const rows=[...groups.entries()].map(([order,items])=>{const first=items[0],refs=[...new Set(items.map(r=>String(r[reference]??'').trim()).filter(Boolean))],invoices=invoice>=0?[...new Set(items.map(r=>String(r[invoice]??'').trim()).filter(Boolean))]:[],amount=items.reduce((sum,r)=>sum+(Number(String(r[gross]??'').replace(',','.'))||0),0),notes=`Importado del export SAP; referencias de factura: ${refs.join(', ')}`+(invoices.length?`; documentos factura MM: ${invoices.join(', ')}`:'');return{id:`sapx-${order}`,name:`Factura ${refs[0]||order}`,category:sapCategory(first[provider]),status:'Finalizado',date:excelSerialDate(first[posted]),provider:String(first[provider]??'').trim(),supplierNumber:String(first[supplier]??'').trim(),orderNumber:order,amount:`${amount.toFixed(2).replace('.',',')} €`,observations:notes,source:'sap-export-importado'}});const count=await mergeImportedImprovementRows(rows);showSyncToast(`${rows.length} pedidos leídos; ${count} líneas nuevas o actualizadas`)}catch(error){showSyncToast(error.message||'No se ha podido importar el Excel')}finally{if($('improvement-sap-import'))$('improvement-sap-import').value=''}}
 function normalizeImprovementOrderDates(){let changed=false;const rows=improvementRows.map(row=>{const order=String(row.orderNumber||'').trim(),documentDate=SAP_DOCUMENT_DATES[order];if(!documentDate)return row;const next={...row};/* SAP supplies a default only for empty fields; manual dates must remain editable. */if(!String(next.date||'').trim()){next.date=documentDate;next.detectionDate=next.detectionDate||documentDate;changed=true}if(!String(next.orderDate||'').trim()){next.orderDate=documentDate;changed=true}return next});return{rows,changed}}
 async function loadRemoteData(){
+ if(DEMO_MODE)return true;
  if(!firebaseUser||editorBusy||document.querySelector('#center-editor.open,#pending-editor.open,#client-editor.open,#case-editor.open,#application-editor.open'))return false;
  if(dataLoadInFlight)return dataLoadInFlight;
  const revisionBefore=appRevision;
@@ -866,7 +971,7 @@ function editorMessage(modal,text){
  if(text==='')modal.dataset.dirty='false';
  let node=modal.querySelector('.save-feedback');
  if(!node){node=document.createElement('p');node.className='save-feedback';node.setAttribute('role','status');modal.querySelector('.modal-actions').before(node)}
- node.textContent=text;
+ node.classList.remove('success','error','info');if(text)node.classList.add(feedbackTone(text));node.textContent=text;
 }
 function setEditorBusy(modal,busy){
  editorBusy=busy;modal.setAttribute('aria-busy',String(busy));
@@ -968,4 +1073,105 @@ window.addEventListener('beforeunload',event=>{
 
 async function deletePendingEditor(){if(editorBusy)return;if(pendingEditorIndex>=0&&confirm('¿Quieres eliminar este seguimiento? Esta acción no se puede deshacer.'))return commitEditor('pending',pendingEditorIndex,null,'pending-editor',closePendingEditor,true)}
 
-if (location.hash === '#presencia') document.getElementById('presence-nav').click();
+window.addEventListener('message', async event => {
+ const frame = document.getElementById('presence-frame');
+ if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
+ const {request, operation, movement} = event.data || {};
+ if (!request || !['load', 'save'].includes(operation)) return;
+ const respond = data => event.source.postMessage({presenceReply: request, ...data}, location.origin);
+ try {
+  if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
+   throw new Error('Inicia sesión en la web para acceder al registro.');
+  }
+  let doc = await readDocument('appState', 'main');
+  if (!doc?.revision) throw new Error('No se pudo abrir el registro en Firebase.');
+  const providers = purchaseProviderOptions();
+  const key = value => String(value || '').trim().toLocaleLowerCase('es');
+  const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
+  let savedAt;
+  if (operation === 'save') {
+   const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
+   if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
+       !name.trim() || name.length > 100 || typeof company !== 'string' || company.length > 100 ||
+       typeof escort !== 'string' || escort.length > 100 || typeof badge !== 'string' || badge.length > 40 ||
+       typeof identification !== 'string' || identification.length > 35 ||
+       typeof vehicle !== 'string' || vehicle.length > 20 || typeof host !== 'string' || host.length > 100 ||
+       !['', 'Sí', 'No'].includes(leaflet) ||
+       (type === 'Internos' && !internalCompanies.includes(company)) ||
+       ((typeof signature !== 'string' || signature.length > 60000 ||
+       !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(signature)))) {
+    throw new Error('Revisa los datos del registro y la firma.');
+   }
+   const payload = structuredClone(doc.value);
+   const contacts = payload.providerContacts ||= {};
+   const records = payload.presenceRecords ||= [];
+   const open = records.filter(row => row.type === type && key(row.name) === key(name) &&
+    companyKey(row.company) === companyKey(company) && !row.exit && !row.correction && !row.annulledAt);
+   if (open.length > 1) throw new Error('Hay varias entradas abiertas para esta persona.');
+   const current = open[0];
+   const now = new Date().toISOString();
+   const localDay = value => new Date(value).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'});
+   if (entry && current) {
+    if (type !== 'Internos' || localDay(current.entry) === localDay(now)) throw new Error('Ya hay una entrada abierta.');
+    if (correctPending !== current.entry) throw new Error('La entrada pendiente ha cambiado. Actualiza el registro.');
+    current.correction = now;
+   }
+   if (entry) {
+    records.push({type, name, company, identification, escort, badge, vehicle, host, leaflet, entry: now, entrySignature: signature || ''});
+    if (isNew || type === 'Internos') {
+     const provider = providers.find(item => companyKey(item) === companyKey(company));
+     const group = type === 'Internos' ? INTERNAL_CONTACTS_KEY :
+      provider && (Object.keys(contacts).find(item => companyKey(item) === companyKey(provider)) || provider);
+     if (group) {
+      const people = contacts[group] ||= [];
+      const existing = people.find(person => key(person.name) === key(name) &&
+        (type === 'Externos' || !person.company || companyKey(person.company) === companyKey(company)));
+      if (!existing) {
+       people.push({id: crypto.randomUUID(), name, company, identification, role: '', phone: '', email: '',
+        ...(type === 'Internos' ? {presenceInternal: true} : {})});
+      } else if (type === 'Internos' && isNew) {
+       existing.company = company;
+       existing.presenceInternal = true;
+      }
+     }
+    }
+   } else {
+    if (!current) throw new Error('No hay una entrada abierta para esta persona.');
+    current.exit = now;
+    if (type === 'Externos') {
+     if (!current.escort && escort) current.escort = escort;
+     if (!current.badge && badge) current.badge = badge;
+     if (!current.vehicle && vehicle) current.vehicle = vehicle;
+    }
+    if (type === 'Internos') {
+     if (!current.host && host) current.host = host;
+     if (!current.leaflet && leaflet) current.leaflet = leaflet;
+    }
+    current.exitSignature = signature || '';
+   }
+   payload.updated = now;
+   payload.lastMutation = crypto.randomUUID();
+   doc = await writeDocument('appState', 'main', payload, doc.revision, false);
+   savedAt = now;
+   applyConfirmedDocument(doc);
+  }
+  const names = Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
+   (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
+    const internalCompany = internalCompanies.find(company => companyKey(company) === companyKey(
+     contact.company || group));
+    const habitual = group === INTERNAL_CONTACTS_KEY && contact.presenceInternal === true && internalCompany;
+    return {name: contact.name, identification: contact.identification || '',
+     company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group),
+     type: habitual ? 'Internos' : 'Externos'};
+   }));
+  respond({records: doc.value.presenceRecords || [], names: names.filter(person => person.company), providers, savedAt});
+ } catch (error) {
+  respond({error: error.message === 'CONFLICT' ? 'El registro ha cambiado. Actualiza e inténtalo de nuevo.' : error.message});
+ }
+});
+
+document.getElementById('presence-nav')?.addEventListener('click', () => {
+ const frame = document.getElementById('presence-frame');
+ if (frame && firebaseUser) frame.src = frame.dataset.source;
+});
