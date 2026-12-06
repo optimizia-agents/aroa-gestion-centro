@@ -292,6 +292,12 @@ html.tablet-terminal #confirmation p{font-size:clamp(1.3rem,2.2vw,1.65rem)}
  html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #visit-details{grid-row:3}
  html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,32vh,290px)}
 }
+@media(orientation:landscape) and (min-width:900px){
+ html.tablet-terminal #person-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+ html.tablet-terminal #person-panel:has(#person-search-label[hidden]) .panel-title,html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #visit-details,html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #person-message{grid-column:1/-1}
+ html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #internal-company-label{grid-column:1;grid-row:2}
+ html.tablet-terminal #person-panel:has(#person-search-label[hidden]) .person-choice{grid-column:2;grid-row:2;align-self:end}
+}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
