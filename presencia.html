@@ -204,6 +204,55 @@ html.tablet-terminal #tablet-required-note{margin:-7px 0 0;color:#678087;font-si
  html.tablet-terminal #tablet-sign-next{min-height:50px}
 }
 html.tablet-terminal #tablet-sign-summary[hidden]{display:none!important}
+html.tablet-terminal main:has(#preview-nav:not([hidden])){grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+html.tablet-terminal #preview-nav{height:100%;align-content:stretch;grid-auto-rows:minmax(0,1fr)}
+html.tablet-terminal #preview-nav button{height:100%;min-height:0;justify-content:center;gap:clamp(18px,3vh,34px);padding:clamp(20px,4vw,48px);border-radius:clamp(20px,3vw,32px);box-shadow:0 18px 38px rgba(29,76,79,.09);font-size:clamp(1.7rem,3vw,2.4rem)}
+html.tablet-terminal #preview-nav button::before{font-size:clamp(3.2rem,7vw,5.5rem)}
+html.tablet-terminal #preview-nav button[data-panel="Internos"]::after{content:"Personal habitual del centro"}
+html.tablet-terminal #preview-nav button[data-panel="Externos"]::after{content:"Visitas y empresas contratistas"}
+html.tablet-terminal #preview-nav button::after{color:#69838a;font-size:clamp(1rem,1.6vw,1.22rem);font-weight:550;letter-spacing:0}
+html.tablet-terminal main:has(#terminal:not([hidden])):has(#terminal .movement-choice:not([hidden])){grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+html.tablet-terminal #terminal{display:flex;min-height:0;height:100%;flex-direction:column}
+html.tablet-terminal #terminal .movement-choice{flex:1;align-content:stretch;grid-auto-rows:minmax(0,1fr);margin-top:clamp(12px,2.4vh,24px)}
+html.tablet-terminal #terminal .movement-choice button{height:100%;min-height:0;justify-content:center;align-content:center;gap:clamp(12px,2.5vh,24px);border-radius:clamp(20px,3vw,32px);box-shadow:0 18px 38px rgba(29,76,79,.09);font-size:clamp(1.7rem,3vw,2.4rem)}
+html.tablet-terminal #terminal .movement-choice button::before{font-size:clamp(3.4rem,7vw,5.8rem);margin-bottom:0}
+html.tablet-terminal #choose-entry::after{content:"Registrar una entrada";color:#69838a;font-size:clamp(1rem,1.6vw,1.2rem);font-weight:550}
+html.tablet-terminal #choose-exit::after{content:"Registrar una salida";color:#69838a;font-size:clamp(1rem,1.6vw,1.2rem);font-weight:550}
+html.tablet-terminal #tablet-step-title{width:100%;padding:0 0 10px;border-bottom:1px solid #dfeae6;color:#285d63;letter-spacing:-.02em}
+html.tablet-terminal main:has(#movement[data-step="person"]:not([hidden])){grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+html.tablet-terminal #terminal:has(#movement[data-step="person"]:not([hidden])){height:100%}
+html.tablet-terminal #movement[data-step="person"]{flex:1;height:100%;min-height:0;align-content:space-between;gap:clamp(14px,2.2vh,24px)}
+html.tablet-terminal #movement[data-step="person"] #person-panel{width:100%;padding:clamp(18px,2.5vw,32px);border-radius:22px;box-shadow:0 12px 30px rgba(29,76,79,.07)}
+html.tablet-terminal #person-panel legend{padding:0 9px;font-size:clamp(1.05rem,1.8vw,1.3rem)}
+html.tablet-terminal #visit-details{padding:clamp(12px,1.7vw,20px);border:1px solid #e1ece7;border-radius:14px;background:#f8fbf9}
+html.tablet-terminal .visit-details-heading{font-size:.92rem;color:#315f63}
+html.tablet-terminal #tablet-sign-next{min-height:clamp(60px,8vh,78px);min-width:min(100%,360px);padding:14px 22px;border:0;border-radius:15px;background:linear-gradient(135deg,#205c68,#2e8179);box-shadow:0 10px 24px rgba(32,92,104,.19);color:#fff;font-size:clamp(1.05rem,1.7vw,1.25rem)}
+html.tablet-terminal main:has(#movement[data-step="signature"]:not([hidden])){grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
+html.tablet-terminal #terminal:has(#movement[data-step="signature"]:not([hidden])){height:100%}
+html.tablet-terminal #movement[data-step="signature"]{flex:1;height:100%;min-height:0;align-content:center}
+html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:min(65vh,620px);padding:clamp(22px,3vw,42px);border-radius:24px;box-shadow:0 16px 38px rgba(29,76,79,.09)}
+html.tablet-terminal #movement[data-step="signature"] #signature-panel legend{font-size:clamp(1.1rem,2vw,1.45rem)}
+html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,34vh,360px);border-color:#b9d1c9;border-radius:14px;background:linear-gradient(180deg,#fff,#fbfdfc)}
+html.tablet-terminal #tablet-sign-summary{margin:0 0 18px;padding:14px 18px;border-color:#dbeae3;border-radius:13px;background:#f1f8f4;color:#315f63;font-size:clamp(1rem,1.6vw,1.2rem)}
+html.tablet-terminal #movement[data-step="signature"] .signature-actions{grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+html.tablet-terminal #movement[data-step="signature"] .signature-actions #clear-signature{grid-column:auto;min-height:58px}
+html.tablet-terminal #movement[data-step="signature"] .signature-actions [type="submit"]{min-height:64px;border-radius:13px;font-size:clamp(1rem,1.6vw,1.2rem)}
+html.tablet-terminal main:has(#confirmation:not([hidden])){grid-template-rows:auto minmax(0,1fr);align-content:stretch}
+html.tablet-terminal #confirmation{display:grid;width:100%;max-width:1100px;min-height:55vh;align-content:center;justify-items:center;gap:12px;justify-self:center;align-self:center;border-radius:24px;box-shadow:0 18px 42px rgba(29,76,79,.09)}
+html.tablet-terminal #confirmation h2{font-size:clamp(1.8rem,4vw,3rem)}
+html.tablet-terminal #confirmation p{font-size:clamp(1.15rem,2vw,1.5rem)}
+html.tablet-terminal #confirmation button{min-height:68px;min-width:min(100%,340px);border-radius:14px;font-size:1.15rem}
+@media(max-width:760px){
+ html.tablet-terminal #preview-nav button{padding:16px;gap:14px;font-size:1.35rem}
+ html.tablet-terminal #preview-nav button::before{font-size:2.6rem}
+ html.tablet-terminal #preview-nav button::after{font-size:.95rem;text-align:center}
+ html.tablet-terminal #terminal .movement-choice button{font-size:1.35rem}
+ html.tablet-terminal #terminal .movement-choice button::before{font-size:2.7rem}
+ html.tablet-terminal #choose-entry::after,html.tablet-terminal #choose-exit::after{font-size:.92rem}
+ html.tablet-terminal #tablet-sign-next{width:100%;justify-self:stretch}
+ html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:0}
+ html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(180px,30vh,300px)}
+}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
