@@ -301,6 +301,7 @@
           <button class="nav-item" data-view="pending"><span>✅</span> Agenda de trabajo</button>
           <button class="nav-item" data-view="clients"><span>🤝</span> Gestiones con clientes</button>
           <button class="nav-item" data-view="cases"><span>🧩</span> Casos y acciones</button>
+          <button class="nav-item" data-view="presence" id="presence-nav">Registro de presencia</button>
           <button class="nav-item" data-view="applications"><span>🔗</span> Aplicaciones</button>
         </nav>
         <div class="sidebar-note"><span class="pulse"></span><div><strong>Datos guardados en Firebase</strong><small id="sync-time">Esperando sincronización</small></div></div>
@@ -372,6 +373,9 @@
           <div class="panel"><div class="panel-heading"><div><h3 id="client-heading">Todas las gestiones</h3><p>Seguimiento de gestiones registradas con clientes.</p></div><span class="count-pill" id="client-count"></span></div><div class="table-wrap" tabindex="0" role="region" aria-label="Tabla de registros. Desplaza lateralmente para ver todas las columnas."><table id="clients-table"><thead><tr><th>Estado</th><th>N.º de cliente</th><th>Cliente</th><th>Contacto</th><th>Pendiente / decisión</th><th>Prioridad</th><th>Fecha objetivo</th><th>Actualización</th><th>Comentarios</th><th>Acciones</th></tr></thead><tbody id="client-table"></tbody></table></div></div>
         </section>
 
+        <section id="presence-view" class="view presence-view">
+          <iframe id="presence-frame" title="Registro de presencia" loading="lazy" src="presencia.html?gestion&amp;prueba"></iframe>
+        </section>
         <section id="applications-view" class="view">
           <div class="hero-row"><div><h2>Aplicaciones</h2><p>Enlaces de trabajo habituales para abrirlos rápidamente desde aquí.</p></div><button class="primary" data-new-application>＋ Nueva aplicación</button></div>
           <div class="panel"><div class="panel-heading"><div><h3>Herramientas de trabajo</h3><p>Se abren en una pestaña nueva del navegador.</p></div><span class="count-pill" id="application-count"></span></div><div id="application-grid" class="application-grid" role="list" aria-label="Aplicaciones de trabajo"></div></div>
