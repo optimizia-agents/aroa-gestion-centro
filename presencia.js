@@ -116,9 +116,8 @@ function selectPanel(panel) {
   element('escort-label').hidden = internal;
   element('badge-label').hidden = internal;
   element('vehicle-label').hidden = internal;
-  element('host-label').hidden = !internal;
-  element('leaflet-label').hidden = !internal;
-  element('identification-label').textContent = internal ? 'DNI' : 'DNI o pasaporte';
+  element('host-label').hidden = internal;
+  element('leaflet-label').hidden = internal;
   element('internal-company').value = '';
   element('person-panel').hidden = false;
   element('signature-panel').hidden = tabletTerminal;
@@ -185,11 +184,17 @@ element('tablet-sign-next').addEventListener('click', () => {
   const company = addingPerson
     ? element(internal ? 'internal-company' : 'company').value.trim()
     : person?.company || (internal ? element('internal-company').value : '');
+  const identification = element('identification').value.trim() || person?.identification || '';
   if (!name || (internal && !company)) {
     element('person-message').textContent = !name
       ? (addingPerson ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.')
       : 'Selecciona una empresa interna.';
     (addingPerson ? element('new-name') : element('person')).focus();
+    return;
+  }
+  if (!identification) {
+    element('person-message').textContent = 'El DNI es obligatorio. Completa el dato antes de pasar a la firma.';
+    element('identification').focus();
     return;
   }
   element('person-message').textContent = '';
@@ -321,14 +326,13 @@ function renderHistory(records) {
   const columns = [
     ['Nombre', row => row.name],
     ['Empresa', row => row.company],
-    [internal ? 'DNI' : 'DNI o pasaporte', row => row.identification],
-    ...(internal ? [
-      ['A quién visita', row => row.host],
-      ['Recibido tríptico', row => row.leaflet]
-    ] : [
+    ['DNI', row => row.identification],
+    ...(internal ? [] : [
       ['Acompañante', row => row.escort],
       ['Distintivo', row => row.badge],
-      ['Matrícula', row => row.vehicle]
+      ['Matrícula', row => row.vehicle],
+      ['A quién visita', row => row.host],
+      ['Recibido tríptico', row => row.leaflet]
     ]),
     ['Entrada', row => movementCell(row.entry, '—')],
     ['Firma de entrada', row => signatureCell(row.entrySignature, 'Firma de entrada de ' + row.name)],
@@ -484,7 +488,7 @@ function updatePersonFields() {
   element('entry-action').hidden = movementChoice !== 'entrada';
   element('exit-action').hidden = movementChoice !== 'salida';
   element('add-person').hidden = movementChoice !== 'entrada';
-  element('visit-details').hidden = movementChoice !== 'entrada';
+  element('visit-details').hidden = movementChoice !== 'entrada' || activePanel !== 'Externos';
   element('internal-company-label').hidden = activePanel !== 'Internos' || movementChoice !== 'entrada';
   element('person-required-star').hidden = newPerson;
   element('add-person').setAttribute('aria-expanded', String(newPerson));
@@ -493,16 +497,21 @@ function updatePersonFields() {
   element('person').required = !newPerson;
   element('new-name').required = newPerson;
   const selectedPerson = !newPerson && element('person').value !== '' ? people[Number(element('person').value)] : null;
+  const needsIdentification = newPerson || !selectedPerson?.identification;
+  element('new-name-label').hidden = !newPerson;
+  element('identification-field').hidden = !needsIdentification;
+  element('identification').required = needsIdentification;
   const internalCompanyRequired = activePanel === 'Internos' && movementChoice === 'entrada' &&
     (newPerson || !selectedPerson?.company);
   element('internal-company').required = internalCompanyRequired;
   element('internal-company-star').hidden = !internalCompanyRequired;
+  element('external-company-label').hidden = activePanel !== 'Externos' || !newPerson;
   element('person-search-label').hidden = newPerson || activePanel !== 'Externos';
   if (newPerson) {
     element('search-feedback').hidden = true;
     element('search-results').hidden = true;
   }
-  element('new-person').hidden = !newPerson;
+  element('new-person').hidden = !needsIdentification;
   element('exit-action').disabled = !element('person').value;
   element('new-name').value = '';
   element('identification').value = '';
@@ -527,7 +536,7 @@ element('add-person').addEventListener('click', () => {
   if (!addingPerson) renderPersonOptions(element('person').value);
   element('message').textContent = '';
   updatePersonFields();
-  if (addingPerson) element('new-name').focus();
+  if (addingPerson) element('new-name').focus({preventScroll: true});
 });
 
 function showConfirmation(entry, timestamp) {
@@ -553,16 +562,20 @@ element('movement').addEventListener('submit', async event => {
   const person = value === '' || isNew ? null : people[Number(value)];
   const name = isNew ? element('new-name').value.trim() : person?.name;
   const company = isNew ? element(internal ? 'internal-company' : 'company').value.trim() : (person?.company || (internal ? element('internal-company').value : ''));
-  const identification = isNew ? element('identification').value.trim() : person?.identification || '';
+  const identification = element('identification').value.trim() || person?.identification || '';
   const escort = internal ? '' : element('escort').value.trim();
   const badge = internal ? '' : element('badge').value.trim();
   const vehicle = internal ? '' : element('vehicle').value.trim();
-  const host = internal ? element('host').value.trim() : '';
-  const leaflet = internal ? element('leaflet').value : '';
+  const host = internal ? '' : element('host').value.trim();
+  const leaflet = internal ? '' : element('leaflet').value;
   const entry = event.submitter.value === 'entrada';
   const message = element('message');
   if (!name || (internal && !company)) {
     message.textContent = !name ? (isNew ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.') : 'Selecciona una empresa interna.';
+    return;
+  }
+  if (!identification) {
+    message.textContent = 'El DNI es obligatorio para registrar la entrada o salida.';
     return;
   }
   if (!signed) {
@@ -597,31 +610,34 @@ element('export').addEventListener('click', () => {
   if (!management) return;
   const records = readRecords();
   const book = XLSX.utils.book_new();
-  const internals = [['Día', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
-  const externals = [['Distintivo', 'Fecha', 'Nombre', 'Nº identificación', 'Empresa', 'Matrícula', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
+  const internals = [['Día', 'Nombre', 'DNI', 'Empresa', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
+  const externals = [['Distintivo', 'Fecha', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Matrícula', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
   const images = [[], []];
-  for (const row of records.filter(row => !row.annulledAt)) {
+  for (const row of records.filter(row => !row.annulledAt).slice().sort((a, b) => {
+    const rank = type => type === 'Externos' ? 0 : 1;
+    return rank(a.type) - rank(b.type) || new Date(a.entry) - new Date(b.entry);
+  })) {
     const date = dateOf(row.entry);
     const start = timeOf(row.entry);
     const end = timeOf(row.exit);
     const internal = row.type === 'Internos';
     const table = internal ? internals : externals;
-    const signatures = images[internal ? 0 : 1];
+    const signatures = images[internal ? 1 : 0];
     const rowIndex = table.length;
-    for (const [data, column] of [[row.entrySignature, internal ? 6 : 8], [row.exitSignature, internal ? 8 : 10]]) {
+    for (const [data, column] of [[row.entrySignature, internal ? 5 : 9], [row.exitSignature, internal ? 7 : 11]]) {
       if (typeof data === 'string' && /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(data)) {
         signatures.push({data, column, row: rowIndex});
       }
     }
-    if (internal) table.push([date, row.name, row.identification || '', row.company, row.host || '', start, '', end, '', row.leaflet || '']);
-    else table.push([row.badge || '', date, row.name, row.identification || '', row.company, row.vehicle || '', row.escort, start, '', end, '']);
+    if (internal) table.push([date, row.name, row.identification || '', row.company, start, '', end, '']);
+    else table.push([row.badge || '', date, row.name, row.identification || '', row.company, row.host || '', row.vehicle || '', row.escort, start, '', end, '', row.leaflet || '']);
   }
-  for (const [index, rows] of [internals, externals].entries()) {
+  for (const [index, rows] of [externals, internals].entries()) {
     const sheet = XLSX.utils.aoa_to_sheet(rows);
     sheet['!rows'] = [];
     sheet['!cols'] = rows[0].map(header => ({wch: header === 'Firma' ? 21 : Math.max(header.length + 3, 14)}));
     for (const image of images[index]) sheet['!rows'][image.row] = {hpt: 33};
-    XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.02 Internos' : '1316.01 Externos');
+    XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.01 Control de accesos' : '1316.02 Registro de recepción');
   }
   try {
     downloadPresenceWorkbook(book, images);

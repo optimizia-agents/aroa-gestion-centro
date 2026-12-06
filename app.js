@@ -1120,7 +1120,7 @@ window.addEventListener('message', async event => {
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
        !name.trim() || name.length > 100 || typeof company !== 'string' || company.length > 100 ||
        typeof escort !== 'string' || escort.length > 100 || typeof badge !== 'string' || badge.length > 40 ||
-       typeof identification !== 'string' || identification.length > 35 ||
+       typeof identification !== 'string' || !identification.trim() || identification.length > 35 ||
        typeof vehicle !== 'string' || vehicle.length > 20 || typeof host !== 'string' || host.length > 100 ||
        !['', 'Sí', 'No'].includes(leaflet) ||
        (type === 'Internos' && !internalCompanies.includes(company)) ||
@@ -1144,7 +1144,7 @@ window.addEventListener('message', async event => {
    }
    if (entry) {
     records.push({type, name, company, identification, escort, badge, vehicle, host, leaflet, entry: now, entrySignature: signature || ''});
-    if (isNew || type === 'Internos') {
+    if (isNew || type === 'Internos' || identification) {
      const provider = providers.find(item => companyKey(item) === companyKey(company));
      const group = type === 'Internos' ? INTERNAL_CONTACTS_KEY :
       provider && (Object.keys(contacts).find(item => companyKey(item) === companyKey(provider)) || provider);
@@ -1155,9 +1155,12 @@ window.addEventListener('message', async event => {
       if (!existing) {
        people.push({id: crypto.randomUUID(), name, company, identification, role: '', phone: '', email: '',
         ...(type === 'Internos' ? {presenceInternal: true} : {})});
-      } else if (type === 'Internos' && isNew) {
-       existing.company = company;
-       existing.presenceInternal = true;
+      } else {
+       if (!existing.identification && identification) existing.identification = identification;
+       if (type === 'Internos' && isNew) {
+        existing.company = company;
+        existing.presenceInternal = true;
+       }
       }
      }
     }
@@ -1168,9 +1171,10 @@ window.addEventListener('message', async event => {
      if (!current.escort && escort) current.escort = escort;
      if (!current.badge && badge) current.badge = badge;
      if (!current.vehicle && vehicle) current.vehicle = vehicle;
-    }
-    if (type === 'Internos') {
      if (!current.host && host) current.host = host;
+    }
+    if (!current.identification && identification) current.identification = identification;
+    if (type === 'Externos') {
      if (!current.leaflet && leaflet) current.leaflet = leaflet;
     }
     current.exitSignature = signature || '';

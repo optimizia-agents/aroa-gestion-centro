@@ -29,6 +29,10 @@ input,select{width:100%;min-width:0;background:#fff;color:inherit;min-height:40p
 #movement,#management{display:grid;gap:10px;align-items:start}
 .person-choice{display:flex;align-items:end;gap:8px}.person-choice label{flex:1;margin:0}
 #new-person{display:grid;gap:0 8px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+#new-person[hidden]{display:none!important}
+#person-panel{overflow:visible;scroll-margin-top:16px}
+#person-panel .panel-title{display:block;min-height:1.35em;margin:0 0 14px;padding:3px 0 12px;line-height:1.35;overflow:visible}
+#new-name-label[hidden]{display:none!important}
 #external-company-label{grid-column:1/-1}
 .visit-details{margin-top:8px}.visit-details-heading{display:flex;align-items:center;gap:8px;margin:3px 0 7px;color:#527078;font-size:.82rem;font-weight:750}.visit-details-heading span{font-size:.76rem;font-weight:500;color:#81969a}
 .visit-grid{display:grid;gap:0 8px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -340,8 +344,8 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 <button id="add-person" type="button" class="secondary" aria-expanded="false" aria-controls="new-person">＋ Dar de alta</button>
 </div>
 <div id="new-person" hidden>
-<label><span>Nombre y apellidos <span class="required-star">*</span></span> <input id="new-name" maxlength="100"></label>
-<label><span><span id="identification-label">DNI</span> <span class="optional-label">(opcional)</span></span> <input id="identification" maxlength="35"></label>
+<label id="new-name-label"><span>Nombre y apellidos <span class="required-star">*</span></span> <input id="new-name" maxlength="100"></label>
+<label id="identification-field"><span>DNI <span class="required-star">*</span></span> <input id="identification" maxlength="35" autocomplete="off"></label>
 
 <label id="external-company-label" hidden><span>Empresa <span class="optional-label">(opcional)</span></span> <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
 </div>
@@ -407,5 +411,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=35"></script>
+<script defer src="presencia.js?v=36"></script>
 </html>
