@@ -653,17 +653,6 @@ element('export').addEventListener('click', () => {
   }
 });
 
-element('clear-fictional').addEventListener('click', async () => {
-  if (!management || !confirm('¿Eliminar todos los registros de presencia ficticios, tanto internos como externos?')) return;
-  try {
-    await requestPresence('clear');
-    render();
-    element('message').textContent = 'Se han eliminado los registros ficticios.';
-  } catch (error) {
-    element('message').textContent = error.message;
-  }
-});
-
 if (!management) {
   document.querySelector('header > p').textContent = 'Accede desde la aplicación de gestión del centro.';
 } else {
