@@ -1100,7 +1100,7 @@ window.addEventListener('message', async event => {
  const frame = document.getElementById('presence-frame');
  if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
  const {request, operation, movement} = event.data || {};
- if (!request || !['load', 'save'].includes(operation)) return;
+  if (!request || !['load', 'save', 'clear'].includes(operation)) return;
  const respond = data => event.source.postMessage({presenceReply: request, ...data}, location.origin);
  try {
   if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
@@ -1115,6 +1115,17 @@ window.addEventListener('message', async event => {
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
   let savedAt;
+  if(operation==='clear'){
+   const payload=structuredClone(doc.value);
+   payload.presenceRecords=[];
+   const now=new Date().toISOString();
+   payload.updated=now;
+   payload.lastMutation=crypto.randomUUID();
+   doc=await writeDocument('appState','main',payload,doc.revision,false);
+   savedAt=now;
+   if(window.TABLET_MODE){appRevision=doc.revision;appDocument=structuredClone(doc.value);tabletPresenceDocument=doc}
+   else applyConfirmedDocument(doc);
+  }
   if (operation === 'save') {
    const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||

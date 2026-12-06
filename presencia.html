@@ -394,7 +394,7 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 <ul id="present"></ul>
 </section>
 <section id="history-panel" hidden>
-<div class="presence-heading"><div><h2>Historial completo</h2><p>Consulta todas las entradas, salidas y firmas guardadas.</p></div><button id="export" type="button">Descargar registro de presencia</button></div>
+<div class="presence-heading"><div><h2>Historial completo</h2><p>Consulta todas las entradas, salidas y firmas guardadas.</p></div><div class="actions"><button id="clear-fictional" type="button" class="secondary">Vaciar registros ficticios</button><button id="export" type="button">Descargar registro de presencia</button></div></div>
 <div class="actions movement-choice" aria-label="Tipo de historial">
 <button type="button" class="secondary" data-history="Internos" aria-pressed="true">Internos</button>
 <button type="button" class="secondary" data-history="Externos" aria-pressed="false">Externos</button>
@@ -411,5 +411,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=37"></script>
+<script defer src="presencia.js?v=38"></script>
 </html>
