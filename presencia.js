@@ -6,6 +6,7 @@ function companyName(company) {
 }
 
 const management = window.parent !== window;
+const tabletTerminal = new URLSearchParams(location.search).get('terminal') === '1';
 let sharedRecords = [];
 let directoryNames = [];
 let saving = false;
@@ -437,10 +438,10 @@ function showConfirmation(entry, timestamp) {
   element('confirmation-time').textContent = timestamp ? timeOf(timestamp) : '';
   element('confirmation').hidden = false;
   title.focus();
-  confirmationTimer = setTimeout(() => selectPanel('Interior'), 7000);
+  confirmationTimer = setTimeout(() => selectPanel(tabletTerminal ? activePanel : 'Interior'), 7000);
 }
 
-element('next-person').addEventListener('click', () => selectPanel('Interior'));
+element('next-person').addEventListener('click', () => selectPanel(tabletTerminal ? activePanel : 'Interior'));
 
 element('movement').addEventListener('submit', async event => {
   event.preventDefault();
@@ -537,7 +538,12 @@ if (!management) {
     const latestRecord = sharedRecords.slice().reverse().find(row => row.type === 'Internos' || row.type === 'Externos');
     if (latestRecord) historyType = latestRecord.type;
     element('preview-nav').hidden = false;
-    selectPanel('Interior');
+    if (tabletTerminal) {
+      selectPanel('Internos');
+      document.title = 'Registro de presencia · Tablet';
+    } else {
+      selectPanel('Interior');
+    }
     setInterval(refreshPresence, 20000);
     window.addEventListener('focus', refreshPresence);
     window.addEventListener('online', refreshPresence);

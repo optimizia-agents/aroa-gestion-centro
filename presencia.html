@@ -123,6 +123,13 @@ button:active{transform:translateY(1px)}
 @media(max-width:1050px){.history-scroll{overflow-x:auto}.history-scroll table{min-width:1040px;table-layout:auto}.history-scroll th,.history-scroll td{padding:9px 10px}.history-scroll td time{white-space:nowrap}}
 @media(max-width:760px){.presence-hero{padding:18px;border-radius:15px}.presence-hero::after{right:-95px;top:-135px}.presence-heading{align-items:flex-start}.presence-heading>button{width:auto}#management{gap:10px}fieldset,section{border-radius:14px}}
 @media(max-width:649px){body{padding:10px}.presence-hero{padding:17px}.presence-heading{align-items:stretch}.presence-heading>button{width:100%}#history-panel .presence-heading{gap:12px}.history-tools{gap:8px}.history-scroll{margin-inline:-2px}.history-scroll th,.history-scroll td{padding:8px}.person-choice{align-items:stretch;flex-direction:column}.person-choice button{width:100%}}
+html.tablet-terminal body{min-height:100%;padding:clamp(12px,2.4vw,28px);background:#f1f6f4}
+html.tablet-terminal #preview-nav{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:2px}
+html.tablet-terminal #preview-nav [data-panel="Interior"],html.tablet-terminal #preview-nav [data-panel="Historial"]{display:none!important}
+html.tablet-terminal .presence-hero{padding:clamp(18px,2.6vw,32px)}
+html.tablet-terminal #terminal{display:block}
+html.tablet-terminal #movement{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px}
+@media(max-width:760px){html.tablet-terminal #movement{grid-template-columns:1fr}html.tablet-terminal body{padding:10px}}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
@@ -214,5 +221,5 @@ button:active{transform:translateY(1px)}
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
 <script defer src="presencia-excel.js?v=27"></script>
-<script defer src="presencia.js?v=27"></script>
+<script defer src="presencia.js?v=28"></script>
 </html>
