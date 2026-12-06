@@ -589,7 +589,7 @@ if (!management) {
   });
 }
 
-if (management && window.frameElement && typeof ResizeObserver === 'function') {
+if (management && !tabletTerminal && window.frameElement && typeof ResizeObserver === 'function') {
   const panel = document.querySelector('main');
   const fitFrame = () => {
     const styles = getComputedStyle(document.body);
