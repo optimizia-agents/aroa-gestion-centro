@@ -124,6 +124,7 @@ function selectPanel(panel) {
   element('tablet-sign-next').hidden = !tabletTerminal;
   element('movement').dataset.step = 'person';
   element('person-message').textContent = '';
+  element('tablet-required-note').hidden = true;
   element('tablet-sign-summary').hidden = true;
   element('message').textContent = '';
   clearSignature();
@@ -140,6 +141,7 @@ function chooseMovement(choice) {
     element('person-panel').hidden = false;
     element('signature-panel').hidden = true;
     element('tablet-sign-next').hidden = !choice;
+    element('tablet-required-note').hidden = !choice;
     element('movement').dataset.step = 'person';
     document.querySelector('#terminal .movement-choice').hidden = Boolean(choice);
     element('tablet-back').textContent = choice ? '← Cambiar entrada o salida' : '← Cambiar tipo de persona';
@@ -164,6 +166,7 @@ element('tablet-back').addEventListener('click', () => {
       element('person-panel').hidden = false;
       element('signature-panel').hidden = true;
       element('tablet-sign-next').hidden = false;
+      element('tablet-required-note').hidden = false;
       element('tablet-back').textContent = '← Cambiar entrada o salida';
       const selectedName = addingPerson ? element('new-name').value.trim() : people[Number(element('person').value)]?.name;
       element('tablet-step-title').textContent = `Selecciona la persona${selectedName ? ` · ${selectedName}` : ''}`;
@@ -196,6 +199,7 @@ element('tablet-sign-next').addEventListener('click', () => {
   element('person-panel').hidden = true;
   element('tablet-sign-next').hidden = true;
   element('signature-panel').hidden = false;
+  element('tablet-required-note').hidden = true;
   element('tablet-back').textContent = '← Volver a los datos';
   element('tablet-step-title').textContent = `Firma · ${name}`;
   clearSignature();
@@ -216,6 +220,7 @@ function showTabletCategoryStep() {
   element('person-panel').hidden = false;
   element('signature-panel').hidden = true;
   element('tablet-sign-next').hidden = true;
+  element('tablet-required-note').hidden = true;
   element('movement').dataset.step = 'person';
   tabletFormStep = 'person';
   for (const tab of tabs) tab.setAttribute('aria-pressed', 'false');
@@ -248,12 +253,6 @@ for (const eventName of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   });
 }
 element('clear-signature').addEventListener('click', clearSignature);
-element('visit-details').addEventListener('toggle', () => {
-  if (tabletTerminal && element('visit-details').open) {
-    requestAnimationFrame(() => element('visit-details').scrollIntoView({block: 'end', behavior: 'smooth'}));
-  }
-});
-
 function readRecords() {
   return sharedRecords;
 }
@@ -485,11 +484,18 @@ function updatePersonFields() {
   element('exit-action').hidden = movementChoice !== 'salida';
   element('add-person').hidden = movementChoice !== 'entrada';
   element('visit-details').hidden = movementChoice !== 'entrada';
-  element('visit-details').open = false;
   element('internal-company-label').hidden = activePanel !== 'Internos' || movementChoice !== 'entrada';
+  element('person-required-star').hidden = newPerson;
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
+  element('person').required = !newPerson;
+  element('new-name').required = newPerson;
+  const selectedPerson = !newPerson && element('person').value !== '' ? people[Number(element('person').value)] : null;
+  const internalCompanyRequired = activePanel === 'Internos' && movementChoice === 'entrada' &&
+    (newPerson || !selectedPerson?.company);
+  element('internal-company').required = internalCompanyRequired;
+  element('internal-company-star').hidden = !internalCompanyRequired;
   element('person-search-label').hidden = newPerson || activePanel !== 'Externos';
   if (newPerson) {
     element('search-feedback').hidden = true;
