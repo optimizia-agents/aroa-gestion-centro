@@ -10,10 +10,14 @@ function downloadPresenceWorkbook(workbook, sheets) {
   const packageRel = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const read = path => decoder.decode(XLSX.CFB.find(zip, `/${path}`).content);
   const write = (path, xml) => {
+    const content = encoder.encode(xml);
     const file = XLSX.CFB.find(zip, `/${path}`);
-    if (!file) throw new Error(`No se encontró el archivo interno ${path}.`);
-    file.content = encoder.encode(xml);
-    file.size = file.content.length;
+    if (file) {
+      file.content = content;
+      file.size = content.length;
+    } else {
+      XLSX.CFB.utils.cfb_add(zip, path, content);
+    }
   };
   const relationships = items =>
     `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${packageRel}">${items.join('')}</Relationships>`;
