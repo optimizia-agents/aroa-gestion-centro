@@ -194,7 +194,7 @@ html.tablet-terminal .optional-label{color:#81969a;font-size:.9em;font-weight:50
 html.tablet-terminal #tablet-required-note{margin:-7px 0 0;color:#678087;font-size:.85rem}
 @media(orientation:landscape) and (max-height:850px){
  html.tablet-terminal #person-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:12px;align-content:start}
- html.tablet-terminal #person-panel legend,html.tablet-terminal #person-panel .person-choice,html.tablet-terminal #person-panel #search-feedback,html.tablet-terminal #person-panel #search-results,html.tablet-terminal #person-panel #new-person,html.tablet-terminal #person-panel #visit-details,html.tablet-terminal #person-panel #person-message{grid-column:1/-1}
+ html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #person-panel .person-choice,html.tablet-terminal #person-panel #search-feedback,html.tablet-terminal #person-panel #search-results,html.tablet-terminal #person-panel #new-person,html.tablet-terminal #person-panel #visit-details,html.tablet-terminal #person-panel #person-message{grid-column:1/-1}
  html.tablet-terminal #person-panel #internal-company-label,html.tablet-terminal #person-panel #person-search-label{grid-column:auto}
  html.tablet-terminal #person-panel .person-choice{margin-top:5px}
  html.tablet-terminal #person-panel #visit-details{margin-top:5px}
@@ -229,7 +229,7 @@ html.tablet-terminal main:has(#movement[data-step="person"]:not([hidden])){grid-
 html.tablet-terminal #terminal:has(#movement[data-step="person"]:not([hidden])){height:100%}
 html.tablet-terminal #movement[data-step="person"]{flex:1;height:100%;min-height:0;align-content:space-between;gap:clamp(8px,1.2vh,14px)}
 html.tablet-terminal #movement[data-step="person"] #person-panel{width:100%;padding:clamp(12px,1.5vw,20px);border-radius:22px;box-shadow:0 12px 30px rgba(29,76,79,.07)}
-html.tablet-terminal #person-panel legend{padding:0 9px;font-size:clamp(1.05rem,1.8vw,1.3rem)}
+html.tablet-terminal #person-panel .panel-title{padding:0 0 10px;font-size:clamp(1.2rem,2vw,1.5rem)}
 html.tablet-terminal #visit-details{padding:clamp(12px,1.7vw,20px);border:1px solid #e1ece7;border-radius:14px;background:#f8fbf9}
 html.tablet-terminal .visit-details-heading{font-size:.92rem;color:#315f63}
 html.tablet-terminal #tablet-sign-next{min-height:clamp(60px,8vh,78px);min-width:min(100%,360px);padding:14px 22px;border:0;border-radius:15px;background:linear-gradient(135deg,#205c68,#2e8179);box-shadow:0 10px 24px rgba(32,92,104,.19);color:#fff;font-size:clamp(1.05rem,1.7vw,1.25rem)}
@@ -237,7 +237,7 @@ html.tablet-terminal main:has(#movement[data-step="signature"]:not([hidden])){gr
 html.tablet-terminal #terminal:has(#movement[data-step="signature"]:not([hidden])){height:100%}
 html.tablet-terminal #movement[data-step="signature"]{flex:1;height:100%;min-height:0;align-content:center}
 html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:min(65vh,620px);padding:clamp(22px,3vw,42px);border-radius:24px;box-shadow:0 16px 38px rgba(29,76,79,.09)}
-html.tablet-terminal #movement[data-step="signature"] #signature-panel legend{font-size:clamp(1.1rem,2vw,1.45rem)}
+html.tablet-terminal #movement[data-step="signature"] #signature-panel .panel-title{font-size:clamp(1.35rem,2.3vw,1.75rem)}
 html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,34vh,360px);border-color:#b9d1c9;border-radius:14px;background:linear-gradient(180deg,#fff,#fbfdfc)}
 html.tablet-terminal #tablet-sign-summary{margin:0 0 18px;padding:14px 18px;border-color:#dbeae3;border-radius:13px;background:#f1f8f4;color:#315f63;font-size:clamp(1rem,1.6vw,1.2rem)}
 html.tablet-terminal #movement[data-step="signature"] .signature-actions{grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
@@ -259,6 +259,34 @@ html.tablet-terminal #confirmation button{min-height:68px;min-width:min(100%,340
  html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:0}
  html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(180px,30vh,300px)}
 }
+/* Tablet typography and card headings: larger text with legends clearly inside each card. */
+html.tablet-terminal{font-size:17px}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero{min-height:clamp(128px,17vh,180px);padding:clamp(18px,2.4vw,34px)}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2rem,4vw,3rem);line-height:1.08}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{margin-top:7px;font-size:clamp(1.05rem,1.8vw,1.3rem)}
+html.tablet-terminal #tablet-step-title{font-size:clamp(1.55rem,2.8vw,2.1rem);padding-bottom:12px}
+html.tablet-terminal #movement label{font-size:1rem}
+html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:52px;font-size:1rem}
+html.tablet-terminal #person-panel,html.tablet-terminal #signature-panel{padding:clamp(16px,2vw,28px);border:1px solid #dce8e4;border-radius:20px;background:#fff;box-shadow:0 10px 28px rgba(25,65,73,.07)}
+html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #signature-panel .panel-title{display:block;width:100%;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid #e6efeb;color:#1d4e5a;font-size:clamp(1.25rem,2.2vw,1.65rem);line-height:1.2}
+html.tablet-terminal #visit-details-heading,html.tablet-terminal .visit-details-heading{font-size:1rem}
+html.tablet-terminal #tablet-sign-next{font-size:clamp(1.15rem,1.8vw,1.4rem)}
+html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(230px,38vh,420px)}
+html.tablet-terminal #tablet-sign-summary{font-size:clamp(1.1rem,1.8vw,1.35rem)}
+html.tablet-terminal #movement[data-step="signature"] .signature-actions button{min-height:68px;font-size:1.1rem}
+html.tablet-terminal #confirmation h2{font-size:clamp(2rem,4.4vw,3.3rem)}
+html.tablet-terminal #confirmation p{font-size:clamp(1.3rem,2.2vw,1.65rem)}
+@media(orientation:landscape) and (max-height:850px){
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero{min-height:116px;padding:14px 20px}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2rem,3.6vw,2.65rem)}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{font-size:1.05rem}
+ html.tablet-terminal #tablet-step-title{font-size:1.5rem;padding-bottom:8px}
+ html.tablet-terminal #movement label{font-size:.92rem}
+ html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:46px;font-size:.95rem}
+ html.tablet-terminal #person-panel,html.tablet-terminal #signature-panel{padding:14px 18px}
+ html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #signature-panel .panel-title{margin-bottom:9px;padding-bottom:8px;font-size:1.2rem}
+ html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,32vh,290px)}
+}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
@@ -277,8 +305,8 @@ html.tablet-terminal #confirmation button{min-height:68px;min-width:min(100%,340
 </div>
 <form id="movement" hidden>
 <p id="tablet-required-note" hidden>Los campos con * son obligatorios. Los demás son opcionales.</p>
-<fieldset id="person-panel">
-<legend id="person-title">Personal habitual</legend>
+<section id="person-panel" aria-labelledby="person-title">
+<h2 id="person-title" class="panel-title">Personal habitual</h2>
 <label id="internal-company-label"><span>Empresa interna <span id="internal-company-star" class="required-star" hidden>*</span></span> <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
 <label id="person-search-label">Buscar por nombre, apellido o empresa<input id="person-search" type="search" autocomplete="off"></label>
 <div id="search-feedback" role="status" hidden></div>
@@ -306,10 +334,10 @@ html.tablet-terminal #confirmation button{min-height:68px;min-width:min(100%,340
 </div>
 </div>
 <output id="person-message" aria-live="polite"></output>
-</fieldset>
+</section>
 <button id="tablet-sign-next" type="button" class="primary" hidden>Continuar a la firma →</button>
-<fieldset id="signature-panel">
-<legend>Firma</legend>
+<section id="signature-panel" aria-labelledby="signature-title">
+<h2 id="signature-title" class="panel-title">Firma</h2>
 <p id="tablet-sign-summary" hidden></p>
 <canvas id="signature" width="480" height="140" aria-label="Recuadro para firmar"></canvas>
 <div class="signature-actions">
@@ -318,7 +346,7 @@ html.tablet-terminal #confirmation button{min-height:68px;min-width:min(100%,340
 <button id="exit-action" type="submit" value="salida">Guardar salida</button>
 </div>
 <output id="message" aria-live="polite"></output>
-</fieldset>
+</section>
 </form>
 </div>
 <section id="confirmation" class="confirmation" aria-live="polite" hidden>
