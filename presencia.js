@@ -93,10 +93,14 @@ function selectPanel(panel) {
   clearTimeout(confirmationTimer);
   if (panel === 'Internos' || panel === 'Externos') historyType = panel;
   element('confirmation').hidden = true;
-  element('preview-nav').hidden = false;
+  element('preview-nav').hidden = tabletTerminal;
+  element('tablet-back').hidden = !tabletTerminal;
+  element('tablet-back').textContent = '← Cambiar tipo de persona';
   activePanel = panel;
   showEntryTypes(false);
   chooseMovement('');
+  element('tablet-step-title').hidden = !tabletTerminal;
+  element('tablet-step-title').textContent = tabletTerminal ? `¿Qué quieres hacer? · ${panel}` : '';
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
   const managementPanel = panel === 'Interior' || panel === 'Historial';
   element('terminal').hidden = managementPanel;
@@ -125,6 +129,13 @@ function chooseMovement(choice) {
   element('choose-entry').setAttribute('aria-pressed', String(choice === 'entrada'));
   element('choose-exit').setAttribute('aria-pressed', String(choice === 'salida'));
   element('movement').hidden = !choice;
+  if (tabletTerminal) {
+    document.querySelector('#terminal .movement-choice').hidden = Boolean(choice);
+    element('tablet-back').textContent = choice ? '← Cambiar entrada o salida' : '← Cambiar tipo de persona';
+    element('tablet-step-title').textContent = choice
+      ? `${choice === 'entrada' ? 'Registrar entrada' : 'Registrar salida'} · ${activePanel}`
+      : `¿Qué quieres hacer? · ${activePanel}`;
+  }
   element('message').textContent = '';
   if (choice) loadPeople();
 }
@@ -133,6 +144,29 @@ element('choose-entry').addEventListener('click', () => chooseMovement('entrada'
 element('choose-exit').addEventListener('click', () => chooseMovement('salida'));
 
 for (const tab of tabs) tab.addEventListener('click', () => selectPanel(tab.dataset.panel));
+element('tablet-back').addEventListener('click', () => {
+  if (!tabletTerminal) return;
+  if (movementChoice) {
+    chooseMovement('');
+    clearSignature();
+  } else {
+    showTabletCategoryStep();
+  }
+});
+
+function showTabletCategoryStep() {
+  clearTimeout(confirmationTimer);
+  activePanel = undefined;
+  movementChoice = '';
+  element('confirmation').hidden = true;
+  element('terminal').hidden = true;
+  element('tablet-back').hidden = true;
+  element('tablet-step-title').hidden = true;
+  element('preview-nav').hidden = false;
+  document.querySelector('#terminal .movement-choice').hidden = false;
+  element('movement').hidden = true;
+  for (const tab of tabs) tab.setAttribute('aria-pressed', 'false');
+}
 
 function signaturePoint(event) {
   const box = canvas.getBoundingClientRect();
@@ -439,10 +473,10 @@ function showConfirmation(entry, timestamp) {
   element('confirmation-time').textContent = timestamp ? timeOf(timestamp) : '';
   element('confirmation').hidden = false;
   title.focus();
-  confirmationTimer = setTimeout(() => selectPanel(tabletTerminal ? activePanel : 'Interior'), 7000);
+  confirmationTimer = setTimeout(() => tabletTerminal ? showTabletCategoryStep() : selectPanel('Interior'), 7000);
 }
 
-element('next-person').addEventListener('click', () => selectPanel(tabletTerminal ? activePanel : 'Interior'));
+element('next-person').addEventListener('click', () => tabletTerminal ? showTabletCategoryStep() : selectPanel('Interior'));
 
 element('movement').addEventListener('submit', async event => {
   event.preventDefault();
@@ -540,7 +574,7 @@ if (!management) {
     if (latestRecord) historyType = latestRecord.type;
     element('preview-nav').hidden = false;
     if (tabletTerminal) {
-      selectPanel('Internos');
+      showTabletCategoryStep();
       document.title = 'Registro de presencia · Tablet';
     } else {
       selectPanel('Interior');

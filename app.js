@@ -229,7 +229,7 @@ document.querySelector('#edit-provider-contact')?.addEventListener('change',rend
 document.querySelector('#save-provider-contact')?.addEventListener('click',saveProviderContact);
 async function saveProviderContact(){const group=selectedContactGroup(),name=$('provider-contact-name')?.value.trim(),role=$('provider-contact-role')?.value.trim()||'',phone=$('provider-contact-phone')?.value.trim()||'',email=$('provider-contact-email')?.value.trim()||'',editingId=providerContactEditingId;if(!group){editorMessage($('center-editor'),'Elige primero un proveedor externo.');return}if(!name){editorMessage($('center-editor'),'Escribe el nombre del contacto.');return}if(!firebaseUser||!appRevision){editorMessage($('center-editor'),'Actualiza los datos de Firebase antes de guardar.');return}const contacts=selectedProviderContacts(),key=name.toLocaleLowerCase('es')+'|'+phone.toLocaleLowerCase('es')+'|'+email.toLocaleLowerCase('es'),existing=contacts.find(c=>c.id!==editingId&&(c.name.toLocaleLowerCase('es')+'|'+(c.phone||'').toLocaleLowerCase('es')+'|'+(c.email||'').toLocaleLowerCase('es'))===key);if(existing){refreshProviderContacts(existing.id);toggleProviderContactForm(false);editorMessage($('center-editor'),group===INTERNAL_CONTACTS_KEY?'Ese contacto ya está en la lista de contactos internos.':'Ese contacto ya está en la lista de este proveedor.');return}const original=contacts.find(c=>c.id===editingId),contact=editingId&&original?{...original,name,role,phone,email}:{id:crypto.randomUUID(),name,role,phone,email};const payload=structuredClone(appDocument);payload.providerContacts=structuredClone(providerContactsByName);payload.providerContacts[group]=editingId?contacts.map(c=>c.id===editingId?contact:c):[...contacts,contact];payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);providerContactEditingId='';refreshProviderContacts(contact.id);toggleProviderContactForm(false);$('center-editor').dataset.dirty='true';editorMessage($('center-editor'),(editingId?'Contacto actualizado':'Contacto guardado')+(group===INTERNAL_CONTACTS_KEY?' en contactos internos. Guarda la actividad para asociarlo.':' para '+group+'. Guarda la actividad para asociarlo.'))}catch(error){editorMessage($('center-editor'),error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar y vuelve a intentarlo.':'No se ha podido guardar el contacto. Comprueba la conexión y vuelve a intentarlo.')}}
 document.querySelector('#add-pending-person')?.addEventListener('click',()=>addKurroOption('person','pending-edit-person','Escribe la nueva persona o empresa'));
-renderCenter();renderPending();
+if(!window.TABLET_MODE){renderCenter();renderPending()}
 
 // La próxima revisión se calcula por defecto, pero admite una fecha manual.
 $('edit-next')?.addEventListener('input',()=>{$('edit-next').dataset.manual='true'});
@@ -518,8 +518,21 @@ function renderAccessLogs(){const body=$('access-table');if(!body)return;const r
 async function recordAccess(){if(!firebaseUser||!appRevision)return;try{if(sessionStorage.getItem('aroa_access_logged')==='1')return}catch(error){}const logs=Array.isArray(appDocument.accessLogs)?[...appDocument.accessLogs]:[];logs.push({id:crypto.randomUUID(),at:new Date().toISOString(),account:firebaseUser.email||FIREBASE_ALLOWED_EMAIL,device:accessDeviceLabel(),browser:accessBrowserLabel()});const payload=structuredClone(appDocument);payload.accessLogs=logs.slice(-100);payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);try{sessionStorage.setItem('aroa_access_logged','1')}catch(error){}}catch(error){console.warn('No se pudo registrar el acceso',error)}}
 async function finishFirebaseRest(){
   firebaseUser={email:FIREBASE_ALLOWED_EMAIL};
-  const ok=await loadRemoteData();
-  if(ok){closeFirebaseAuth(true);resetIdleTimer();await recordAccess();await ensureEvidenceTestLine();unlockPrivateApp()}
+  let ok;
+  if(window.TABLET_MODE){
+   try{
+    const doc=await readDocument('appState','main');
+    if(!doc?.revision)throw new Error('No se pudo leer el documento de presencia.');
+    appRevision=doc.revision;appDocument=structuredClone(doc.value);tabletPresenceDocument=doc;
+    remoteKurroLists=structuredClone(doc.value.lists||{});
+    providerContactsByName=structuredClone(doc.value.providerContacts||{});
+    providerDirectory=Array.isArray(doc.value.providerDirectory)?structuredClone(doc.value.providerDirectory):[];
+    centerRows.splice(0,centerRows.length,...(Array.isArray(doc.value.center)?doc.value.center:[]));
+    improvementRows.splice(0,improvementRows.length,...(Array.isArray(doc.value.improvements)?doc.value.improvements:[]));
+    ok=true;
+   }catch(error){console.warn('No se pudo preparar el modo tablet',error);ok=false}
+  }else ok=await loadRemoteData();
+  if(ok){closeFirebaseAuth(true);resetIdleTimer();if(!window.TABLET_MODE){await recordAccess();await ensureEvidenceTestLine()}unlockPrivateApp()}
   else{firebaseUser=null;document.body.classList.add('auth-locked');firebaseAuthMessage('No se han podido cargar los datos de Firebase. Pulsa Entrar para reintentarlo.');openFirebaseAuth()}
 }
 async function startFirebaseRest(){if(DEMO_MODE){setTimeout(loadDemoData,0);return}addFirebaseRestUI();if(restRefreshToken){try{await refreshRestSession();await finishFirebaseRest();return}catch(error){clearRestSession()}}openFirebaseAuth()}
@@ -666,7 +679,7 @@ function centerInternalContactName(row){return (providerContactsByName[INTERNAL_
 function refreshKURROMetrics(){renderSimpleCenterSummary()}
 let dataLoadInFlight=null;
 async function refreshKURROFromFirebase(silent=false){
- if(DEMO_MODE)return false;
+ if(DEMO_MODE||window.TABLET_MODE)return false;
  if(!firebaseUser||editorBusy||directoryImportBusy||kurroRefreshInFlight||document.querySelector('.modal.open'))return false;
  const now=Date.now();
  if(silent&&now-lastSilentKurroCheck<15000)return true;
@@ -680,7 +693,7 @@ $('client-filter-client').addEventListener('change',renderClients);
 $('center-date-filter').addEventListener('change',renderCenter);
 $('center-evidence-filter')?.addEventListener('change',()=>{renderCenter();saveViewFilters('center')});
 $('center-sort')?.remove();
- renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderImprovements();
+ if(!window.TABLET_MODE){renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderImprovements()}
 startFirebaseRest();
 function init(){
  window.person='all';
@@ -704,7 +717,7 @@ function init(){
  restoreViewFilters('center');restoreViewFilters('pending');restoreViewFilters('clients');restoreViewFilters('cases');
  $('pending-status').value='all';
  window.person=$('pending-person')?.value||'all';
- renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderDirectory();
+ if(!window.TABLET_MODE){renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderDirectory()}
 }
 
 // Allocate colors from the complete canonical list, consistently on every device.
@@ -1082,6 +1095,7 @@ window.addEventListener('beforeunload',event=>{
 
 async function deletePendingEditor(){if(editorBusy)return;if(pendingEditorIndex>=0&&confirm('¿Quieres eliminar este seguimiento? Esta acción no se puede deshacer.'))return commitEditor('pending',pendingEditorIndex,null,'pending-editor',closePendingEditor,true)}
 
+let tabletPresenceDocument=null;
 window.addEventListener('message', async event => {
  const frame = document.getElementById('presence-frame');
  if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
@@ -1092,7 +1106,9 @@ window.addEventListener('message', async event => {
   if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
    throw new Error('Inicia sesión en la web para acceder al registro.');
   }
-  let doc = await readDocument('appState', 'main');
+  let doc = operation === 'load' && window.TABLET_MODE && tabletPresenceDocument
+   ? tabletPresenceDocument : await readDocument('appState', 'main');
+  if(operation==='load'&&window.TABLET_MODE)tabletPresenceDocument=null;
   if (!doc?.revision) throw new Error('No se pudo abrir el registro en Firebase.');
   const providers = purchaseProviderOptions();
   const key = value => String(value || '').trim().toLocaleLowerCase('es');
@@ -1163,7 +1179,8 @@ window.addEventListener('message', async event => {
    payload.lastMutation = crypto.randomUUID();
    doc = await writeDocument('appState', 'main', payload, doc.revision, false);
    savedAt = now;
-   applyConfirmedDocument(doc);
+   if(window.TABLET_MODE){appRevision=doc.revision;appDocument=structuredClone(doc.value);tabletPresenceDocument=doc}
+   else applyConfirmedDocument(doc);
   }
   const names = Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
    (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {

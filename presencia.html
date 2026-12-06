@@ -129,6 +129,33 @@ html.tablet-terminal #preview-nav [data-panel="Interior"],html.tablet-terminal #
 html.tablet-terminal .presence-hero{padding:clamp(18px,2.6vw,32px)}
 html.tablet-terminal #terminal{display:block}
 html.tablet-terminal #movement{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px}
+html.tablet-terminal body{height:100dvh;overflow:auto;padding:clamp(16px,3vw,42px);background:radial-gradient(ellipse at 85% 0%,#dcefe8 0,transparent 45%),#f1f6f4}
+html.tablet-terminal main{min-height:calc(100dvh - clamp(32px,6vw,84px));grid-template-rows:auto auto 1fr;gap:clamp(14px,2.2vh,24px)}
+html.tablet-terminal .presence-hero{display:flex;align-items:center;min-height:clamp(100px,16vh,160px);padding:clamp(22px,4vw,46px);border-radius:24px}
+html.tablet-terminal .presence-hero h1{font-size:clamp(2rem,4.2vw,3rem)}
+html.tablet-terminal .presence-hero p{font-size:clamp(1.05rem,1.8vw,1.35rem)}
+html.tablet-terminal #preview-nav{align-self:start;gap:clamp(14px,2vw,24px);padding:0;border:0;background:transparent;box-shadow:none}
+html.tablet-terminal #preview-nav button{min-height:clamp(112px,23vh,220px);flex-direction:column;gap:12px;border:1px solid #d5e5e0;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fcfa);box-shadow:0 10px 24px #173b4810;font-size:clamp(1.4rem,2.4vw,2rem)}
+html.tablet-terminal #preview-nav button::before{font-size:clamp(2rem,4vw,3.2rem);color:#328477}
+html.tablet-terminal #preview-nav button[data-panel="Internos"]::before{content:"👥"}html.tablet-terminal #preview-nav button[data-panel="Externos"]::before{content:"🤝"}
+html.tablet-terminal #preview-nav button:active,html.tablet-terminal .movement-choice button:active{transform:scale(.985)}
+html.tablet-terminal #terminal{align-self:stretch}
+html.tablet-terminal .movement-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,24px);margin:0}
+html.tablet-terminal .movement-choice button{min-height:clamp(112px,24vh,230px);border:1px solid #d5e5e0;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fcfa);box-shadow:0 10px 24px #173b4810;color:#174c59;font-size:clamp(1.45rem,2.6vw,2.1rem)}
+html.tablet-terminal .movement-choice button:first-child::before{content:"↗";display:block;margin-bottom:8px;font-size:clamp(2.2rem,4.5vw,3.6rem);color:#21825c}
+html.tablet-terminal .movement-choice button:last-child::before{content:"↙";display:block;margin-bottom:8px;font-size:clamp(2.2rem,4.5vw,3.6rem);color:#28749a}
+html.tablet-terminal #tablet-back{display:block;width:max-content;min-width:150px;min-height:54px;margin-bottom:14px;font-size:1.05rem}
+html.tablet-terminal #movement{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);align-items:stretch}
+html.tablet-terminal #movement fieldset{padding:clamp(16px,2vw,26px);border-radius:18px}
+html.tablet-terminal #movement label{font-size:clamp(.95rem,1.3vw,1.1rem)}
+html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:54px;font-size:1.05rem}
+html.tablet-terminal #movement canvas{height:clamp(120px,20vh,210px);border-radius:12px}
+html.tablet-terminal #movement .signature-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+html.tablet-terminal #movement .signature-actions #clear-signature{grid-column:1/-1}
+html.tablet-terminal #tablet-step-title{display:block;margin:0 0 16px;color:#245665;font-size:clamp(1.3rem,2vw,1.8rem)}
+html.tablet-terminal #confirmation{align-self:center;justify-self:stretch;padding:clamp(30px,7vw,80px);border-radius:24px}
+html.tablet-terminal #next-person{min-height:64px;min-width:230px;font-size:1.2rem}
+html.tablet-terminal #presence-sync{margin-top:0}
 @media(max-width:760px){html.tablet-terminal #movement{grid-template-columns:1fr}html.tablet-terminal body{padding:10px}}
 </style>
 <main>
@@ -139,7 +166,9 @@ html.tablet-terminal #movement{grid-template-columns:minmax(0,1.15fr) minmax(0,.
 <button type="button" data-panel="Interior">Personas en el interior</button>
 <button type="button" data-panel="Historial">Historial</button>
 </nav>
+<button id="tablet-back" class="secondary" type="button" hidden>← Cambiar tipo de persona</button>
 <div id="terminal" hidden>
+<h2 id="tablet-step-title" hidden></h2>
 <div class="actions movement-choice" aria-label="Tipo de movimiento">
 <button id="choose-entry" type="button" class="secondary" aria-pressed="false">Entrada</button>
 <button id="choose-exit" type="button" class="secondary" aria-pressed="false">Salida</button>
@@ -219,7 +248,6 @@ html.tablet-terminal #movement{grid-template-columns:minmax(0,1.15fr) minmax(0,.
 </section>
 </div>
 </main>
-<script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia-excel.js?v=27"></script>
-<script defer src="presencia.js?v=29"></script>
+<script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
+<script defer src="presencia.js?v=30"></script>
 </html>
