@@ -157,6 +157,29 @@ html.tablet-terminal #confirmation{align-self:center;justify-self:stretch;paddin
 html.tablet-terminal #next-person{min-height:64px;min-width:230px;font-size:1.2rem}
 html.tablet-terminal #presence-sync{margin-top:0}
 @media(max-width:760px){html.tablet-terminal #movement{grid-template-columns:1fr}html.tablet-terminal body{padding:10px}}
+@media(orientation:landscape) and (max-height:850px){
+ html.tablet-terminal body{padding:8px 16px;overflow-y:auto}
+ html.tablet-terminal main{min-height:0;gap:7px;grid-template-rows:auto auto 1fr}
+ html.tablet-terminal .presence-hero{min-height:0;padding:8px 14px;border-radius:13px}
+ html.tablet-terminal .presence-hero::after{display:none}
+ html.tablet-terminal .presence-hero .eyebrow{font-size:.62rem;margin-bottom:1px}
+ html.tablet-terminal .presence-hero h1{font-size:clamp(1.25rem,2.4vw,1.65rem)}
+ html.tablet-terminal .presence-hero p{margin-top:2px;font-size:.82rem}
+ html.tablet-terminal #tablet-back{min-height:42px;margin:0 0 3px;padding:7px 12px;font-size:.92rem}
+ html.tablet-terminal #tablet-step-title{margin:0 0 5px;font-size:1.08rem}
+ html.tablet-terminal #movement{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:8px}
+ html.tablet-terminal #movement fieldset{min-width:0;padding:9px 12px;border-radius:12px}
+ html.tablet-terminal #movement fieldset legend{font-size:.9rem}
+ html.tablet-terminal #movement label{gap:2px;margin:3px 0;font-size:.78rem}
+ html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:40px;padding:6px 9px;font-size:.9rem}
+ html.tablet-terminal #movement .person-choice{gap:6px}
+ html.tablet-terminal #movement #new-person{gap:0 7px}
+ html.tablet-terminal #movement #new-person label{margin:2px 0}
+ html.tablet-terminal #movement canvas{height:clamp(72px,12vh,104px);border-radius:8px}
+ html.tablet-terminal #movement .signature-actions{gap:6px;margin-top:5px}
+ html.tablet-terminal #movement .signature-actions #clear-signature{min-height:36px}
+ html.tablet-terminal #movement output{font-size:.78rem}
+}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
