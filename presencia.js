@@ -113,9 +113,9 @@ function selectPanel(panel) {
   element('person-panel').dataset.personType = internal ? 'internal' : 'external';
   element('internal-company-label').hidden = !internal;
   element('external-company-label').hidden = internal;
-  element('escort-label').hidden = internal;
-  element('badge-label').hidden = internal;
-  element('vehicle-label').hidden = internal;
+  element('escort-label').hidden = !internal;
+  element('badge-label').hidden = !internal;
+  element('vehicle-label').hidden = !internal;
   element('host-label').hidden = internal;
   element('leaflet-label').hidden = internal;
   element('internal-company').value = '';
@@ -327,10 +327,11 @@ function renderHistory(records) {
     ['Nombre', row => row.name],
     ['Empresa', row => row.company],
     ['DNI', row => row.identification],
-    ...(internal ? [] : [
+    ...(internal ? [
       ['Acompañante', row => row.escort],
       ['Distintivo', row => row.badge],
-      ['Matrícula', row => row.vehicle],
+      ['Matrícula', row => row.vehicle]
+    ] : [
       ['A quién visita', row => row.host],
       ['Recibido tríptico', row => row.leaflet]
     ]),
@@ -488,8 +489,13 @@ function updatePersonFields() {
   element('entry-action').hidden = movementChoice !== 'entrada';
   element('exit-action').hidden = movementChoice !== 'salida';
   element('add-person').hidden = movementChoice !== 'entrada';
-  element('visit-details').hidden = movementChoice !== 'entrada' || activePanel !== 'Externos';
+  element('visit-details').hidden = movementChoice !== 'entrada';
   element('internal-company-label').hidden = activePanel !== 'Internos' || movementChoice !== 'entrada';
+  element('escort-label').hidden = activePanel !== 'Internos';
+  element('badge-label').hidden = activePanel !== 'Internos';
+  element('vehicle-label').hidden = activePanel !== 'Internos';
+  element('host-label').hidden = activePanel !== 'Externos';
+  element('leaflet-label').hidden = activePanel !== 'Externos';
   element('person-required-star').hidden = newPerson;
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
@@ -563,9 +569,9 @@ element('movement').addEventListener('submit', async event => {
   const name = isNew ? element('new-name').value.trim() : person?.name;
   const company = isNew ? element(internal ? 'internal-company' : 'company').value.trim() : (person?.company || (internal ? element('internal-company').value : ''));
   const identification = element('identification').value.trim() || person?.identification || '';
-  const escort = internal ? '' : element('escort').value.trim();
-  const badge = internal ? '' : element('badge').value.trim();
-  const vehicle = internal ? '' : element('vehicle').value.trim();
+  const escort = internal ? element('escort').value.trim() : '';
+  const badge = internal ? element('badge').value.trim() : '';
+  const vehicle = internal ? element('vehicle').value.trim() : '';
   const host = internal ? '' : element('host').value.trim();
   const leaflet = internal ? '' : element('leaflet').value;
   const entry = event.submitter.value === 'entrada';
@@ -610,11 +616,11 @@ element('export').addEventListener('click', () => {
   if (!management) return;
   const records = readRecords();
   const book = XLSX.utils.book_new();
-  const internals = [['Día', 'Nombre', 'DNI', 'Empresa', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
-  const externals = [['Distintivo', 'Fecha', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Matrícula', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
+  const internals = [['Distintivo', 'Fecha', 'Nombre', 'Nº identificación', 'Empresa', 'Matrícula vehículo', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
+  const externals = [['Día', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
   const images = [[], []];
   for (const row of records.filter(row => !row.annulledAt).slice().sort((a, b) => {
-    const rank = type => type === 'Externos' ? 0 : 1;
+    const rank = type => type === 'Internos' ? 0 : 1;
     return rank(a.type) - rank(b.type) || new Date(a.entry) - new Date(b.entry);
   })) {
     const date = dateOf(row.entry);
@@ -622,22 +628,22 @@ element('export').addEventListener('click', () => {
     const end = timeOf(row.exit);
     const internal = row.type === 'Internos';
     const table = internal ? internals : externals;
-    const signatures = images[internal ? 1 : 0];
+    const signatures = images[internal ? 0 : 1];
     const rowIndex = table.length;
-    for (const [data, column] of [[row.entrySignature, internal ? 5 : 9], [row.exitSignature, internal ? 7 : 11]]) {
+    for (const [data, column] of [[row.entrySignature, internal ? 8 : 6], [row.exitSignature, internal ? 10 : 8]]) {
       if (typeof data === 'string' && /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(data)) {
         signatures.push({data, column, row: rowIndex});
       }
     }
-    if (internal) table.push([date, row.name, row.identification || '', row.company, start, '', end, '']);
-    else table.push([row.badge || '', date, row.name, row.identification || '', row.company, row.host || '', row.vehicle || '', row.escort, start, '', end, '', row.leaflet || '']);
+    if (internal) table.push([row.badge || '', date, row.name, row.identification || '', row.company, row.vehicle || '', row.escort, start, '', end, '']);
+    else table.push([date, row.name, row.identification || '', row.company, row.host || '', start, '', end, '', row.leaflet || '']);
   }
-  for (const [index, rows] of [externals, internals].entries()) {
+  for (const [index, rows] of [internals, externals].entries()) {
     const sheet = XLSX.utils.aoa_to_sheet(rows);
     sheet['!rows'] = [];
     sheet['!cols'] = rows[0].map(header => ({wch: header === 'Firma' ? 21 : Math.max(header.length + 3, 14)}));
     for (const image of images[index]) sheet['!rows'][image.row] = {hpt: 33};
-    XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.01 Control de accesos' : '1316.02 Registro de recepción');
+    XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.01 Registro Recepción' : '1316.02 Control de accesos');
   }
   try {
     downloadPresenceWorkbook(book, images);

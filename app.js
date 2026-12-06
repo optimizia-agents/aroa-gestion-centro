@@ -1167,14 +1167,14 @@ window.addEventListener('message', async event => {
    } else {
     if (!current) throw new Error('No hay una entrada abierta para esta persona.');
     current.exit = now;
-    if (type === 'Externos') {
+    if (type === 'Internos') {
      if (!current.escort && escort) current.escort = escort;
      if (!current.badge && badge) current.badge = badge;
      if (!current.vehicle && vehicle) current.vehicle = vehicle;
-     if (!current.host && host) current.host = host;
     }
     if (!current.identification && identification) current.identification = identification;
     if (type === 'Externos') {
+     if (!current.host && host) current.host = host;
      if (!current.leaflet && leaflet) current.leaflet = leaflet;
     }
     current.exitSignature = signature || '';
