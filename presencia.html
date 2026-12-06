@@ -261,9 +261,11 @@ html.tablet-terminal #confirmation button{min-height:68px;min-width:min(100%,340
 }
 /* Tablet typography and card headings: larger text with legends clearly inside each card. */
 html.tablet-terminal{font-size:17px}
+html.tablet-terminal .presence-hero h1{font-size:clamp(2.3rem,4.8vw,3.6rem)}
+html.tablet-terminal .presence-hero p{font-size:clamp(1.15rem,2vw,1.45rem)}
 html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero{min-height:clamp(128px,17vh,180px);padding:clamp(18px,2.4vw,34px)}
-html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2rem,4vw,3rem);line-height:1.08}
-html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{margin-top:7px;font-size:clamp(1.05rem,1.8vw,1.3rem)}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2.3rem,4.6vw,3.4rem);line-height:1.08}
+html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{margin-top:7px;font-size:clamp(1.1rem,1.9vw,1.4rem)}
 html.tablet-terminal #tablet-step-title{font-size:clamp(1.55rem,2.8vw,2.1rem);padding-bottom:12px}
 html.tablet-terminal #movement label{font-size:1rem}
 html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:52px;font-size:1rem}
@@ -278,11 +280,11 @@ html.tablet-terminal #confirmation h2{font-size:clamp(2rem,4.4vw,3.3rem)}
 html.tablet-terminal #confirmation p{font-size:clamp(1.3rem,2.2vw,1.65rem)}
 @media(orientation:landscape) and (max-height:850px){
  html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero{min-height:116px;padding:14px 20px}
- html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2rem,3.6vw,2.65rem)}
- html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{font-size:1.05rem}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2.3rem,4.2vw,3rem)}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{font-size:1.15rem}
  html.tablet-terminal #tablet-step-title{font-size:1.5rem;padding-bottom:8px}
- html.tablet-terminal #movement label{font-size:.92rem}
- html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:46px;font-size:.95rem}
+ html.tablet-terminal #movement label{font-size:1rem}
+ html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:48px;font-size:1.05rem}
  html.tablet-terminal #person-panel,html.tablet-terminal #signature-panel{padding:14px 18px}
  html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #signature-panel .panel-title{margin-bottom:9px;padding-bottom:8px;font-size:1.2rem}
  html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,32vh,290px)}
