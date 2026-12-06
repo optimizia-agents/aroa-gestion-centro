@@ -287,6 +287,9 @@ html.tablet-terminal #confirmation p{font-size:clamp(1.3rem,2.2vw,1.65rem)}
  html.tablet-terminal #movement input,html.tablet-terminal #movement select,html.tablet-terminal #movement button{min-height:48px;font-size:1.05rem}
  html.tablet-terminal #person-panel,html.tablet-terminal #signature-panel{padding:14px 18px}
  html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #signature-panel .panel-title{margin-bottom:9px;padding-bottom:8px;font-size:1.2rem}
+ html.tablet-terminal #person-panel:has(#person-search-label[hidden]) .person-choice{grid-column:2;grid-row:2;align-self:end}
+ html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #internal-company-label{grid-column:1;grid-row:2}
+ html.tablet-terminal #person-panel:has(#person-search-label[hidden]) #visit-details{grid-row:3}
  html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(200px,32vh,290px)}
 }
 </style>
