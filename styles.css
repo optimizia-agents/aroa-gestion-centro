@@ -109,9 +109,9 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 @media(max-width:900px){#improvement-editor .modal-card{width:min(960px,calc(100vw - 32px))!important}#improvement-editor .editor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){#improvement-editor .modal-card{width:100%!important;max-height:calc(100vh - 24px)!important}#improvement-editor .editor-grid{grid-template-columns:1fr;padding-right:2px}}
 .app-shell .view{padding:28px 32px 40px}
-.app-shell .presence-view{height:calc(100vh - 88px);height:calc(100dvh - 88px);min-height:520px;padding:0!important;overflow:hidden}
+.app-shell .presence-view{height:auto;min-height:calc(100vh - 88px);min-height:calc(100dvh - 88px);padding:0!important;overflow:visible}
 .app-shell .presence-view.active-view{display:flex;flex-direction:column}
-.app-shell #presence-frame{display:block;flex:1 1 auto;width:100%;height:100%;min-height:520px;border:0;background:var(--ui-canvas)}
+.app-shell #presence-frame{display:block;flex:1 1 auto;width:100%;height:780px;min-height:520px;border:0;background:var(--ui-canvas)}
 .app-shell .hero-row{align-items:center;gap:24px;margin-bottom:24px}
 .app-shell .hero-row h2{font-size:28px;line-height:1.25;letter-spacing:-.02em;margin:0 0 6px}
 .app-shell .hero-row p{font-size:14px;line-height:1.5;color:#557078}

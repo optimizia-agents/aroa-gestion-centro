@@ -4,21 +4,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registro de presencia · Fuenlabrada</title>
 <style>
-:root{color-scheme:light;font:16px system-ui,sans-serif;color:#173b48;background:#eef4f3}
+:root{color-scheme:light;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#173b48;background:#eef4f3}
 *{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;padding:clamp(8px,2vw,18px)}
-main{max-width:1100px;margin:auto}
-header{margin-bottom:10px}
-h1{font-size:clamp(1.15rem,2.4vw,1.55rem);margin:0}
-header p{margin:3px 0;color:#52686d;font-size:.875rem}
-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
-button,input,select{font:inherit;border:1px solid #aebfbd;border-radius:8px;padding:8px 10px}
-button{color:white;background:#225869;cursor:pointer;min-height:44px;font-weight:650}
+body{margin:0;padding:clamp(12px,1.5vw,26px);background:#eef4f3}
+main{width:100%;max-width:none;margin:0 auto;display:grid;gap:14px}
+header{display:flex;align-items:center;gap:14px;margin:0;padding:4px 2px}
+h1{font-size:clamp(1.35rem,2vw,1.85rem);line-height:1.2;letter-spacing:-.025em;margin:0;color:#163d4b}
+header p{margin:5px 0 0;color:#60777e;font-size:.94rem}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0;padding:6px;border:1px solid #d5e4e0;border-radius:14px;background:#e4efec}
+button,input,select{font:inherit;border:1px solid #c8d9d5;border-radius:9px;padding:9px 12px}
+button{color:white;background:#225869;cursor:pointer;min-height:44px;font-weight:700;transition:background .16s ease,border-color .16s ease,transform .16s ease}
+button:hover{background:#1b4e5e}
 button:disabled{opacity:.55;cursor:default}
-nav button,.secondary{color:#174c59;background:#fff;border-color:#c3d6d6}
-button[aria-pressed="true"]{color:white;background:#215b6b;border-color:#215b6b}
+nav button,.secondary{color:#174c59;background:#fff;border-color:#d1e0dc}
+nav button:hover,.secondary:hover{color:#174c59;background:#f4faf8;border-color:#a9c7bf}
+button[aria-pressed="true"]{color:white;background:#215b6b;border-color:#215b6b;box-shadow:0 3px 9px rgba(27,78,94,.12)}
 button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #cf7c38;outline-offset:2px}
-fieldset,section{margin:0;min-width:0;padding:12px;border:1px solid #d5e2df;border-radius:12px;background:white}
+fieldset,section{margin:0;min-width:0;padding:clamp(14px,1.25vw,22px);border:1px solid #d5e2df;border-radius:14px;background:white;box-shadow:0 4px 18px rgba(25,65,73,.035)}
 legend{font-weight:750;padding:0 6px}
 label{display:grid;gap:4px;margin:6px 0;font-weight:650;font-size:.875rem;min-width:0}
 input,select{width:100%;min-width:0;background:#fff;color:inherit;min-height:40px}
@@ -35,6 +37,7 @@ canvas{display:block;width:100%;height:clamp(88px,15vw,150px);touch-action:none;
 output{display:block;margin:6px 0 0;color:#943e25;font-size:.875rem}output:empty{display:none}
 h2{font-size:1.05rem;margin:0 0 8px}
 ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:7px 0;border-bottom:1px solid #e3edeb}li:last-child{border:0}
+#present{max-height:none;overflow:visible}
 #present li{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .confirmation{text-align:center;padding:clamp(18px,4vw,44px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.4rem,4vw,2rem)}
 @media(min-width:650px){#movement,#management{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
@@ -44,21 +47,30 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 #search-results li{padding:3px 0;border:0}
 #search-results button{width:100%;text-align:left;color:#174c59;background:#f2f7f6;border-color:#c3d6d6}
 #management{grid-template-columns:minmax(0,1fr)}
-@media(min-width:650px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:649px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button:last-child{grid-column:auto}}
-.presence-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.presence-heading h2{margin:0}#presence-sync{margin:8px 0;color:#52686d;font-size:.875rem}#presence-sync[data-stale="true"]{color:#943e25;font-weight:650}#entry-types{margin:8px 0}
-#history-panel .movement-choice{margin-top:10px}
-.history-scroll{overflow:auto;max-height:28rem;border:1px solid #d5e2df;border-radius:8px}
-.history-scroll table{border-collapse:collapse;width:100%;font-size:.875rem}
-.history-scroll th,.history-scroll td{text-align:left;padding:8px;border-bottom:1px solid #e3edeb;vertical-align:middle}
-.history-scroll th{position:sticky;top:0;background:#eef4f3;white-space:nowrap;z-index:1}
-.history-scroll td:first-child{min-width:145px;font-weight:650}
-.history-scroll td:nth-child(2){min-width:130px}
-.history-scroll time{white-space:nowrap;display:block}
-.history-scroll img{display:block;width:110px;height:40px;object-fit:contain;background:#f9fbfb;border:1px solid #d5e2df;border-radius:4px}
+@media(max-width:760px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:649px){nav{gap:6px;padding:5px}nav button{padding:8px 6px;font-size:.88rem}}
+.presence-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.presence-heading h2{margin:0;color:#163d4b;font-size:1.18rem;letter-spacing:-.01em}.presence-heading p{margin:4px 0 0;color:#60777e;font-size:.88rem}
+#presence-sync{margin:10px 0 0;color:#60777e;font-size:.875rem}#presence-sync[data-stale="true"]{color:#943e25;font-weight:700}#entry-types{margin:10px 0}
+#history-panel .movement-choice{margin:14px 0}
+.history-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 12px}
+.history-search{display:flex;align-items:center;gap:8px;flex:1 1 280px;min-width:0;color:#678087}
+.history-search input{width:100%;min-height:44px;background:#fbfdfc;color:#173b48}
+#history-count{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:5px 11px;border:1px solid #d6e7e1;border-radius:99px;background:#edf7f3;color:#28665e;font-size:.83rem;font-weight:750;white-space:nowrap}
+.history-scroll{width:100%;overflow:auto;max-height:none;border:1px solid #d5e2df;border-radius:10px;background:#fff;scrollbar-width:thin;scrollbar-color:#b0c7c1 #f3f7f6}
+.history-scroll table{border-collapse:separate;border-spacing:0;width:100%;min-width:1280px;font-size:.88rem;table-layout:auto}
+.history-scroll th,.history-scroll td{text-align:left;padding:11px 12px;border-bottom:1px solid #e7efed;vertical-align:middle}
+.history-scroll th{position:sticky;top:0;background:#edf4f2;color:#42616a;white-space:nowrap;z-index:1;font-size:.74rem;letter-spacing:.045em;text-transform:uppercase}
+.history-scroll tbody tr:nth-child(even){background:#f9fbfa}
+.history-scroll tbody tr:hover{background:#eef7f4}
+.history-scroll td:first-child{min-width:170px;font-weight:700;color:#173b48}
+.history-scroll td:nth-child(2){min-width:170px}
+.history-scroll td time{white-space:nowrap;display:block;font-variant-numeric:tabular-nums;color:#355861}
+.history-scroll img{display:block;width:118px;height:44px;object-fit:contain;background:#fff;border:1px solid #d5e2df;border-radius:6px}
+#history-empty{margin:0;padding:24px;border:1px dashed #cbdcd7;border-radius:10px;background:#f8fbfa;color:#60777e;text-align:center}
+@media(max-width:649px){.history-tools{align-items:stretch}.history-search{flex-basis:100%}.presence-heading button{width:100%}.history-scroll th,.history-scroll td{padding:9px 10px}}
 </style>
 <main>
-<header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
+<header class="presence-hero"><div><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
 <nav id="preview-nav" aria-label="Registro de presencia" hidden>
 <button type="button" data-panel="Internos">Internos</button>
 <button type="button" data-panel="Externos">Externos</button>
@@ -129,10 +141,14 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 <ul id="present"></ul>
 </section>
 <section id="history-panel" hidden>
-<div class="presence-heading"><h2>Historial</h2><button id="export" type="button">Descargar registro de presencia</button></div>
+<div class="presence-heading"><div><h2>Historial completo</h2><p>Consulta todas las entradas, salidas y firmas guardadas.</p></div><button id="export" type="button">Descargar registro de presencia</button></div>
 <div class="actions movement-choice" aria-label="Tipo de historial">
 <button type="button" class="secondary" data-history="Internos" aria-pressed="true">Internos</button>
 <button type="button" class="secondary" data-history="Externos" aria-pressed="false">Externos</button>
+</div>
+<div class="history-tools">
+<label class="history-search" for="history-search"><span aria-hidden="true">⌕</span><input id="history-search" type="search" autocomplete="off" placeholder="Buscar por nombre, empresa, documento o matrícula"></label>
+<span id="history-count" aria-live="polite">0 registros</span>
 </div>
 <p id="history-empty" hidden>Sin registros en este grupo.</p>
 <div class="history-scroll" id="history-table-wrap" tabindex="0" aria-label="Registros de presencia">
@@ -143,5 +159,5 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
 <script defer src="presencia-excel.js?v=25"></script>
-<script defer src="presencia.js?v=25"></script>
+<script defer src="presencia.js?v=26"></script>
 </html>

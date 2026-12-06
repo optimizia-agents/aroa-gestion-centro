@@ -197,6 +197,7 @@ for (const tab of document.querySelectorAll('[data-history]')) {
     render();
   });
 }
+element('history-search').addEventListener('input', render);
 
 function movementCell(timestamp, fallback) {
   if (!timestamp) return document.createTextNode(fallback);
@@ -241,8 +242,21 @@ function renderHistory(records) {
       'Salida pendiente')],
     ['Firma de salida', row => signatureCell(row.exitSignature, 'Firma de salida de ' + row.name)]
   ];
-  const entries = records.filter(row => row.type === historyType).slice().reverse();
-  element('history-empty').hidden = entries.length > 0;
+  const allEntries = records.filter(row => row.type === historyType).slice().reverse();
+  const tokens = element('history-search').value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().split(/\s+/).filter(Boolean);
+  const entries = allEntries.filter(row => {
+    const searchable = [row.name, row.company, row.identification, row.host, row.escort, row.badge, row.vehicle]
+      .filter(Boolean).join(' ').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return tokens.every(token => searchable.includes(token));
+  });
+  element('history-count').textContent = tokens.length
+    ? `${entries.length} de ${allEntries.length} registros`
+    : `${allEntries.length} ${allEntries.length === 1 ? 'registro' : 'registros'}`;
+  const empty = element('history-empty');
+  empty.textContent = allEntries.length === 0
+    ? 'Sin registros en este grupo.'
+    : 'No hay registros que coincidan. Borra la búsqueda para volver a ver el historial completo.';
+  empty.hidden = entries.length > 0;
   element('history-table-wrap').hidden = entries.length === 0;
   const header = document.createElement('tr');
   for (const [label] of columns) {
