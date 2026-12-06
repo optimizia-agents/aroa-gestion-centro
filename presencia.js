@@ -89,6 +89,7 @@ for (const button of document.querySelectorAll('[data-start-entry]')) {
 
 function selectPanel(panel) {
   clearTimeout(confirmationTimer);
+  if (panel === 'Internos' || panel === 'Externos') historyType = panel;
   element('confirmation').hidden = true;
   element('preview-nav').hidden = false;
   activePanel = panel;
@@ -533,6 +534,8 @@ if (!management) {
   document.querySelector('header > p').textContent = 'Accede desde la aplicación de gestión del centro.';
 } else {
   requestPresence('load').then(() => {
+    const latestRecord = sharedRecords.slice().reverse().find(row => row.type === 'Internos' || row.type === 'Externos');
+    if (latestRecord) historyType = latestRecord.type;
     element('preview-nav').hidden = false;
     selectPanel('Interior');
     setInterval(refreshPresence, 20000);

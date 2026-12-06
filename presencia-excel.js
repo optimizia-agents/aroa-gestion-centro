@@ -9,7 +9,12 @@ function downloadPresenceWorkbook(workbook, sheets) {
   const officeRel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const packageRel = 'http://schemas.openxmlformats.org/package/2006/relationships';
   const read = path => decoder.decode(XLSX.CFB.find(zip, `/${path}`).content);
-  const write = (path, xml) => XLSX.CFB.utils.cfb_add(zip, path, encoder.encode(xml));
+  const write = (path, xml) => {
+    const file = XLSX.CFB.find(zip, `/${path}`);
+    if (!file) throw new Error(`No se encontró el archivo interno ${path}.`);
+    file.content = encoder.encode(xml);
+    file.size = file.content.length;
+  };
   const relationships = items =>
     `<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="${packageRel}">${items.join('')}</Relationships>`;
   const relation = (id, type, target) =>
