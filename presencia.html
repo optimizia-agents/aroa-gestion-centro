@@ -47,6 +47,15 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 @media(min-width:650px){nav{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:649px){nav{grid-template-columns:repeat(2,minmax(0,1fr))}nav button:last-child{grid-column:auto}}
 .presence-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.presence-heading h2{margin:0}#presence-sync{margin:8px 0;color:#52686d;font-size:.875rem}#presence-sync[data-stale="true"]{color:#943e25;font-weight:650}#entry-types{margin:8px 0}
+#history-panel .movement-choice{margin-top:10px}
+.history-scroll{overflow:auto;max-height:28rem;border:1px solid #d5e2df;border-radius:8px}
+.history-scroll table{border-collapse:collapse;width:100%;font-size:.875rem}
+.history-scroll th,.history-scroll td{text-align:left;padding:8px;border-bottom:1px solid #e3edeb;vertical-align:middle}
+.history-scroll th{position:sticky;top:0;background:#eef4f3;white-space:nowrap;z-index:1}
+.history-scroll td:first-child{min-width:145px;font-weight:650}
+.history-scroll td:nth-child(2){min-width:130px}
+.history-scroll time{white-space:nowrap;display:block}
+.history-scroll img{display:block;width:110px;height:40px;object-fit:contain;background:#f9fbfb;border:1px solid #d5e2df;border-radius:4px}
 </style>
 <main>
 <header><h1>Registro de presencia</h1><p>Registro de entradas y salidas</p></header>
@@ -119,9 +128,20 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 <p id="presence-sync" role="status"></p>
 <ul id="present"></ul>
 </section>
-<section id="history-panel" hidden><h2>Historial</h2><button id="export" type="button">Descargar registro de presencia</button><ul id="history"></ul></section>
+<section id="history-panel" hidden>
+<div class="presence-heading"><h2>Historial</h2><button id="export" type="button">Descargar registro de presencia</button></div>
+<div class="actions movement-choice" aria-label="Tipo de historial">
+<button type="button" class="secondary" data-history="Internos" aria-pressed="true">Internos</button>
+<button type="button" class="secondary" data-history="Externos" aria-pressed="false">Externos</button>
+</div>
+<p id="history-empty" hidden>Sin registros en este grupo.</p>
+<div class="history-scroll" id="history-table-wrap" tabindex="0" aria-label="Registros de presencia">
+<table><thead id="history-head"></thead><tbody id="history-body"></tbody></table>
+</div>
+</section>
 </div>
 </main>
 <script src="vendor-xlsx.full.min.js"></script>
-<script defer src="presencia.js?v=23"></script>
+<script defer src="presencia-excel.js?v=25"></script>
+<script defer src="presencia.js?v=25"></script>
 </html>

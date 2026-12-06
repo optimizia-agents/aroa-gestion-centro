@@ -41,6 +41,7 @@ const canvas = element('signature');
 const ink = canvas.getContext('2d');
 const historyPanel = element('history-panel');
 let activePanel;
+let historyType = 'Internos';
 let movementChoice = '';
 let pointer = null;
 let signed = false;
@@ -187,12 +188,79 @@ function render() {
     });
     return;
   }
-  const reversed = records.slice().reverse();
-  showList('history', reversed.map(row => {
-    const exit = row.annulledAt ? 'Entrada anulada' : row.exit ? timeOf(row.exit) : row.correction ? 'Salida omitida · anotada ' + dateOf(row.correction) + ' ' + timeOf(row.correction) : 'Salida pendiente';
-    return [row.name, row.type, dateOf(row.entry), timeOf(row.entry), exit].join(' · ');
-  }));
+  renderHistory(records);
+}
 
+for (const tab of document.querySelectorAll('[data-history]')) {
+  tab.addEventListener('click', () => {
+    historyType = tab.dataset.history;
+    render();
+  });
+}
+
+function movementCell(timestamp, fallback) {
+  if (!timestamp) return document.createTextNode(fallback);
+  const time = document.createElement('time');
+  time.dateTime = timestamp;
+  time.textContent = dateOf(timestamp) + ' · ' + timeOf(timestamp);
+  return time;
+}
+
+function signatureCell(value, description) {
+  if (typeof value !== 'string' || !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(value)) {
+    return document.createTextNode('—');
+  }
+  const image = document.createElement('img');
+  image.src = value;
+  image.alt = description;
+  image.loading = 'lazy';
+  return image;
+}
+
+function renderHistory(records) {
+  for (const tab of document.querySelectorAll('[data-history]')) {
+    tab.setAttribute('aria-pressed', String(tab.dataset.history === historyType));
+  }
+  const internal = historyType === 'Internos';
+  const columns = [
+    ['Nombre', row => row.name],
+    ['Empresa', row => row.company],
+    [internal ? 'DNI' : 'DNI o pasaporte', row => row.identification],
+    ...(internal ? [
+      ['A quién visita', row => row.host],
+      ['Recibido tríptico', row => row.leaflet]
+    ] : [
+      ['Acompañante', row => row.escort],
+      ['Distintivo', row => row.badge],
+      ['Matrícula', row => row.vehicle]
+    ]),
+    ['Entrada', row => movementCell(row.entry, '—')],
+    ['Firma de entrada', row => signatureCell(row.entrySignature, 'Firma de entrada de ' + row.name)],
+    ['Salida', row => movementCell(row.exit, row.annulledAt ? 'Entrada anulada' :
+      row.correction ? 'Salida omitida · ' + dateOf(row.correction) + ' ' + timeOf(row.correction) :
+      'Salida pendiente')],
+    ['Firma de salida', row => signatureCell(row.exitSignature, 'Firma de salida de ' + row.name)]
+  ];
+  const entries = records.filter(row => row.type === historyType).slice().reverse();
+  element('history-empty').hidden = entries.length > 0;
+  element('history-table-wrap').hidden = entries.length === 0;
+  const header = document.createElement('tr');
+  for (const [label] of columns) {
+    const cell = document.createElement('th');
+    cell.scope = 'col';
+    cell.textContent = label;
+    header.append(cell);
+  }
+  element('history-head').replaceChildren(header);
+  element('history-body').replaceChildren(...entries.map(row => {
+    const line = document.createElement('tr');
+    for (const [, value] of columns) {
+      const cell = document.createElement('td');
+      cell.append(value(row) || '—');
+      line.append(cell);
+    }
+    return line;
+  }));
 }
 
 function showList(id, entries) {
@@ -415,16 +483,36 @@ element('export').addEventListener('click', () => {
   const book = XLSX.utils.book_new();
   const internals = [['Día', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
   const externals = [['Distintivo', 'Fecha', 'Nombre', 'Nº identificación', 'Empresa', 'Matrícula', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
+  const images = [[], []];
   for (const row of records.filter(row => !row.annulledAt)) {
     const date = dateOf(row.entry);
     const start = timeOf(row.entry);
     const end = timeOf(row.exit);
-    if (row.type === 'Internos') internals.push([date, row.name, row.identification || '', row.company, row.host || '', start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '', row.leaflet || '']);
-    else externals.push([row.badge || '', date, row.name, row.identification || '', row.company, row.vehicle || '', row.escort, start, row.entrySignature ? 'Firmado' : '', end, row.exitSignature ? 'Firmado' : '']);
+    const internal = row.type === 'Internos';
+    const table = internal ? internals : externals;
+    const signatures = images[internal ? 0 : 1];
+    const rowIndex = table.length;
+    for (const [data, column] of [[row.entrySignature, internal ? 6 : 8], [row.exitSignature, internal ? 8 : 10]]) {
+      if (typeof data === 'string' && /^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(data)) {
+        signatures.push({data, column, row: rowIndex});
+      }
+    }
+    if (internal) table.push([date, row.name, row.identification || '', row.company, row.host || '', start, '', end, '', row.leaflet || '']);
+    else table.push([row.badge || '', date, row.name, row.identification || '', row.company, row.vehicle || '', row.escort, start, '', end, '']);
   }
-  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(internals), '1316.02 Internos');
-  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(externals), '1316.01 Externos');
-  XLSX.writeFile(book, 'Presencia_Fuenlabrada.xlsx');
+  for (const [index, rows] of [internals, externals].entries()) {
+    const sheet = XLSX.utils.aoa_to_sheet(rows);
+    sheet['!rows'] = [];
+    sheet['!cols'] = rows[0].map(header => ({wch: header === 'Firma' ? 21 : Math.max(header.length + 3, 14)}));
+    for (const image of images[index]) sheet['!rows'][image.row] = {hpt: 33};
+    XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.02 Internos' : '1316.01 Externos');
+  }
+  try {
+    downloadPresenceWorkbook(book, images);
+  } catch (error) {
+    console.error('Error al exportar firmas', error);
+    window.alert('No se pudo generar el Excel con las firmas.');
+  }
 });
 
 if (!management) {
