@@ -250,6 +250,7 @@ document.querySelector('[data-new-pending]')?.addEventListener('click',()=>openP
 function setDataAlert(message){const alert=$('data-alert');if(!alert)return;alert.textContent=message;alert.hidden=!message}
 
 let kurroRefreshInFlight=false;
+let lastSilentKurroCheck=0;
 function feedbackTone(message){const text=String(message||'').toLocaleLowerCase('es');if(/no se ha|no se pudo|no se puede|error|conflicto|sigue sin cambios|escribe |actualiza |comprueba|intenta de nuevo|caducado|no coincide/.test(text))return'error';if(/guardad|guardado|guardada|eliminad|copiad|copiado|añadid|actualizad|confirmad|completad/.test(text))return'success';return'info'}
 function showSyncToast(message){const toast=$('toast');if(!toast)return;toast.textContent=message;toast.classList.remove('success','error','info');toast.classList.add(feedbackTone(message),'show');toast.setAttribute('role','status');clearTimeout(window.kurroToastTimer);window.kurroToastTimer=setTimeout(()=>toast.classList.remove('show'),2800)}
 // Mantiene abiertas las sesiones en otros equipos al día sin volver a depender de Google Sheets.
@@ -663,6 +664,9 @@ let dataLoadInFlight=null;
 async function refreshKURROFromFirebase(silent=false){
  if(DEMO_MODE)return false;
  if(!firebaseUser||editorBusy||directoryImportBusy||kurroRefreshInFlight||document.querySelector('.modal.open'))return false;
+ const now=Date.now();
+ if(silent&&now-lastSilentKurroCheck<15000)return true;
+ if(silent)lastSilentKurroCheck=now;
  kurroRefreshInFlight=true;
  try{let ok=await loadRemoteData();if(ok)await ensureEvidenceTestLine();if($('directory-view')?.classList.contains('active-view')){if(!silent)directoryLoaded=false;ok=await loadDirectoryFromFirebase()&&ok}if(!silent&&ok)showSyncToast('Datos actualizados desde Firebase');return ok}finally{kurroRefreshInFlight=false}
 }
@@ -955,6 +959,7 @@ async function loadRemoteData(){
  dataLoadInFlight=(async()=>{try{
   const doc=await readDocument('appState','main');if(!doc)throw new Error('Firebase no contiene el documento de datos.');
   if(appRevision!==revisionBefore||editorBusy||document.querySelector('#center-editor.open,#pending-editor.open,#client-editor.open,#case-editor.open,#application-editor.open'))return false;
+  if(doc.revision===appRevision)return true;
   applyConfirmedDocument(doc);
   const dated=normalizeImprovementOrderDates();
   if(dated.changed){const payload=structuredClone(appDocument);payload.improvements=dated.rows;payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed)}catch(error){console.warn('No se pudieron actualizar las fechas de pedido',error)}}
