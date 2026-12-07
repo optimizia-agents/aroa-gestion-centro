@@ -327,8 +327,10 @@ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[
 }
 @media(orientation:landscape) and (min-width:761px){
  html.tablet-terminal #movement[data-step="signature"]{align-content:start}
- html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .panel-title{grid-column:1;grid-row:1;margin-bottom:4px;padding-bottom:8px}
- html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .person-choice{grid-column:2;grid-row:1;align-self:start;justify-self:end;margin:0}
+ html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]){position:relative}
+ html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .panel-title{grid-column:1/-1;grid-row:1;margin-bottom:4px;padding:0 190px 8px 0}
+ html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .person-choice{position:absolute;top:10px;right:14px;z-index:1;grid-column:auto;grid-row:auto;align-self:start;justify-self:end;margin:0}
+ html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .person-choice button{min-height:42px;padding:7px 12px}
  html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #new-person{grid-row:2}
  html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #visit-details{grid-row:3}
  html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:0;padding:14px 20px}
@@ -337,6 +339,31 @@ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[
  html.tablet-terminal #movement[data-step="signature"] #tablet-sign-summary{margin:0 0 8px;padding:8px 12px}
  html.tablet-terminal #movement[data-step="signature"] .signature-actions{gap:8px;margin-top:8px}
  html.tablet-terminal #movement[data-step="signature"] .signature-actions button{min-height:56px}
+}
+/* Landscape tablets: save vertical space on the working screens while keeping the main labels large. */
+@media(orientation:landscape) and (max-height:900px){
+ html.tablet-terminal main:has(#terminal:not([hidden])){gap:8px;padding:8px 12px 12px}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero{min-height:0;padding:12px 20px;border-radius:18px}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero .eyebrow{margin-bottom:3px;font-size:.64rem}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-size:clamp(2rem,4vw,2.8rem);line-height:1.08}
+ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{margin-top:4px;font-size:1.05rem}
+ html.tablet-terminal #tablet-back{min-height:44px;margin:0 0 2px;padding:7px 12px;font-size:.95rem}
+ html.tablet-terminal #tablet-step-title{padding-bottom:7px;font-size:1.4rem}
+ html.tablet-terminal #movement[data-step="person"]{gap:8px}
+ html.tablet-terminal #movement[data-step="person"] #person-panel{padding:12px 16px;border-radius:18px}
+ html.tablet-terminal #person-panel .panel-title{margin-bottom:8px;padding-bottom:8px;font-size:1.2rem}
+ html.tablet-terminal #person-panel label{gap:3px;margin:3px 0}
+ html.tablet-terminal #movement[data-step="person"] input,html.tablet-terminal #movement[data-step="person"] select{min-height:44px}
+ html.tablet-terminal #visit-details{margin-top:4px;padding:8px 12px;border-radius:12px}
+ html.tablet-terminal .visit-details-heading{margin:2px 0 4px;font-size:.9rem}
+ html.tablet-terminal #search-results{max-height:6rem;margin-bottom:4px}
+ html.tablet-terminal #tablet-sign-next{min-height:50px;padding:8px 16px}
+ html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:0;padding:14px 18px}
+ html.tablet-terminal #movement[data-step="signature"] #signature-panel .panel-title{margin-bottom:7px;padding-bottom:7px;font-size:1.25rem}
+ html.tablet-terminal #movement[data-step="signature"] #tablet-sign-summary{margin-bottom:8px;padding:8px 12px;font-size:1rem}
+ html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(180px,29vh,260px)}
+ html.tablet-terminal #movement[data-step="signature"] .signature-actions{gap:8px;margin-top:8px}
+ html.tablet-terminal #movement[data-step="signature"] .signature-actions button{min-height:50px;font-size:1rem}
 }
 </style>
 <main>
