@@ -1,4 +1,5 @@
 const element = id => document.getElementById(id);
+const uppercase = value => String(value || '').toLocaleUpperCase('es-ES');
 function companyName(company) {
   if (company === 'CM') return 'S.E. DE CARBUROS METALICOS S.A.';
   if (company === 'CVA') return 'Carburos Via Augusta Logistics, S.L.';
@@ -22,10 +23,15 @@ function requestPresence(operation, movement) {
       clearTimeout(timer);
       removeEventListener('message', listener);
       if (event.data.error) return reject(new Error(event.data.error));
-      sharedRecords = event.data.records;
+      sharedRecords = event.data.records.map(row => ({...row,
+        name: uppercase(row.name), company: uppercase(row.company), identification: uppercase(row.identification),
+        escort: uppercase(row.escort), badge: uppercase(row.badge), vehicle: uppercase(row.vehicle), host: uppercase(row.host)
+      }));
       lastSync = new Date();
       renderSyncStatus(false);
-      directoryNames = event.data.names;
+      directoryNames = event.data.names.map(person => ({...person,
+        name: uppercase(person.name), company: uppercase(person.company), identification: uppercase(person.identification)
+      }));
       element('providers').replaceChildren(...event.data.providers.map(name => new Option(name, name)));
       resolve(event.data.savedAt);
     };
@@ -63,6 +69,19 @@ function clearEntryDetails() {
   element('person-message').textContent = '';
   element('message').textContent = '';
   clearSignature();
+}
+
+for (const id of ['person-search', 'new-name', 'identification', 'company', 'escort', 'badge', 'vehicle', 'host', 'history-search']) {
+  const input = element(id);
+  input.addEventListener('input', () => {
+    const position = input.selectionStart;
+    const before = input.value.slice(0, position).toLocaleUpperCase('es-ES');
+    const value = uppercase(input.value);
+    if (input.value !== value) {
+      input.value = value;
+      input.setSelectionRange(before.length, before.length);
+    }
+  });
 }
 
 function renderSyncStatus(stale) {
@@ -197,11 +216,11 @@ element('tablet-sign-next').addEventListener('click', () => {
   const internal = activePanel === 'Internos';
   const value = element('person').value;
   const person = !addingPerson && value !== '' ? people[Number(value)] : null;
-  const name = addingPerson ? element('new-name').value.trim() : person?.name || '';
+  const name = addingPerson ? uppercase(element('new-name').value.trim()) : person?.name || '';
   const company = addingPerson
-    ? element(internal ? 'internal-company' : 'company').value.trim()
-    : person?.company || element(internal ? 'internal-company' : 'company').value.trim();
-  const identification = element('identification').value.trim() || person?.identification || '';
+    ? uppercase(element(internal ? 'internal-company' : 'company').value.trim())
+    : person?.company || uppercase(element(internal ? 'internal-company' : 'company').value.trim());
+  const identification = uppercase(element('identification').value.trim() || person?.identification || '');
   if (!name || (movementChoice === 'entrada' && !company)) {
     element('person-message').textContent = !name
       ? (addingPerson ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.')
@@ -616,15 +635,15 @@ element('movement').addEventListener('submit', async event => {
   const value = element('person').value;
   const isNew = addingPerson;
   const person = value === '' || isNew ? null : people[Number(value)];
-  const name = isNew ? element('new-name').value.trim() : person?.name;
+  const name = isNew ? uppercase(element('new-name').value.trim()) : person?.name;
   const company = isNew
-    ? element(internal ? 'internal-company' : 'company').value.trim()
-    : person?.company || element(internal ? 'internal-company' : 'company').value.trim();
-  const identification = element('identification').value.trim() || person?.identification || '';
-  const escort = internal ? element('escort').value.trim() : '';
-  const badge = internal ? element('badge').value.trim() : '';
-  const vehicle = internal ? element('vehicle').value.trim() : '';
-  const host = internal ? '' : element('host').value.trim();
+    ? uppercase(element(internal ? 'internal-company' : 'company').value.trim())
+    : person?.company || uppercase(element(internal ? 'internal-company' : 'company').value.trim());
+  const identification = uppercase(element('identification').value.trim() || person?.identification || '');
+  const escort = internal ? uppercase(element('escort').value.trim()) : '';
+  const badge = internal ? uppercase(element('badge').value.trim()) : '';
+  const vehicle = internal ? uppercase(element('vehicle').value.trim()) : '';
+  const host = internal ? '' : uppercase(element('host').value.trim());
   const leaflet = internal ? '' : element('leaflet').value;
   const entry = event.submitter.value === 'entrada';
   const message = element('message');

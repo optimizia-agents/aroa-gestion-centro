@@ -1111,12 +1111,46 @@ window.addEventListener('message', async event => {
   if(operation==='load'&&window.TABLET_MODE)tabletPresenceDocument=null;
   if (!doc?.revision) throw new Error('No se pudo abrir el registro en Firebase.');
   const providers = purchaseProviderOptions();
+  const uppercasePresenceValue = value => typeof value === 'string' ? value.toLocaleUpperCase('es-ES') : value;
   const key = value => String(value || '').trim().toLocaleLowerCase('es');
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-  const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'Carburos Via Augusta Logistics, S.L.'];
+  const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'CARBUROS VIA AUGUSTA LOGISTICS, S.L.'];
   let savedAt;
+  if (operation === 'load') {
+   const normalized = structuredClone(doc.value);
+   const recordFields = ['name', 'company', 'identification', 'escort', 'badge', 'vehicle', 'host'];
+   for (const row of normalized.presenceRecords || []) {
+    for (const field of recordFields) if (typeof row[field] === 'string') row[field] = uppercasePresenceValue(row[field]);
+   }
+   for (const contacts of Object.values(normalized.providerContacts || {})) {
+    if (!Array.isArray(contacts)) continue;
+    for (const contact of contacts) {
+     for (const field of ['name', 'role', 'company', 'identification']) {
+      if (typeof contact[field] === 'string') contact[field] = uppercasePresenceValue(contact[field]);
+     }
+    }
+   }
+   if (JSON.stringify(normalized) !== JSON.stringify(doc.value)) {
+    normalized.updated = new Date().toISOString();
+    normalized.lastMutation = crypto.randomUUID();
+    try {
+     doc = await writeDocument('appState', 'main', normalized, doc.revision, false);
+     if (window.TABLET_MODE) { appRevision = doc.revision; appDocument = structuredClone(doc.value); tabletPresenceDocument = doc; }
+     else applyConfirmedDocument(doc);
+    } catch (error) {
+     console.warn('No se pudieron convertir a mayúsculas los datos de presencia', error);
+    }
+   }
+  }
   if (operation === 'save') {
-   const {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew, correctPending} = movement || {};
+   const {type, entry, leaflet, signature, isNew, correctPending} = movement || {};
+   const name = uppercasePresenceValue(movement?.name);
+   const company = uppercasePresenceValue(movement?.company);
+   const identification = uppercasePresenceValue(movement?.identification);
+   const escort = uppercasePresenceValue(movement?.escort);
+   const badge = uppercasePresenceValue(movement?.badge);
+   const vehicle = uppercasePresenceValue(movement?.vehicle);
+   const host = uppercasePresenceValue(movement?.host);
    if (!['Internos', 'Externos'].includes(type) || typeof entry !== 'boolean' || typeof name !== 'string' ||
        !name.trim() || name.length > 100 || typeof company !== 'string' || company.length > 100 ||
        typeof escort !== 'string' || escort.length > 100 || typeof badge !== 'string' || badge.length > 40 ||

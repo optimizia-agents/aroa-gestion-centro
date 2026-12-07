@@ -24,6 +24,7 @@ fieldset,section{margin:0;min-width:0;padding:clamp(14px,1.25vw,22px);border:1px
 legend{font-weight:750;padding:0 6px}
 label{display:grid;gap:4px;margin:6px 0;font-weight:650;font-size:.875rem;min-width:0}
 input,select{width:100%;min-width:0;background:#fff;color:inherit;min-height:40px}
+#terminal input,#terminal select,#history-search{ text-transform:uppercase }
 .actions,.signature-actions{display:flex;gap:8px}.actions button,.signature-actions [type="submit"]{flex:1}
 .movement-choice{margin-bottom:10px}
 #movement,#management{display:grid;gap:10px;align-items:start}
@@ -411,5 +412,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=40"></script>
+<script defer src="presencia.js?v=41"></script>
 </html>
