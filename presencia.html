@@ -327,6 +327,10 @@ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[
 }
 @media(orientation:landscape) and (min-width:761px){
  html.tablet-terminal #movement[data-step="signature"]{align-content:start}
+ html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .panel-title{grid-column:1;grid-row:1;margin-bottom:4px;padding-bottom:8px}
+ html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .person-choice{grid-column:2;grid-row:1;align-self:start;justify-self:end;margin:0}
+ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #new-person{grid-row:2}
+ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #visit-details{grid-row:3}
  html.tablet-terminal #movement[data-step="signature"] #signature-panel{min-height:0;padding:14px 20px}
  html.tablet-terminal #movement[data-step="signature"] #signature-panel .panel-title{margin-bottom:8px;padding-bottom:7px}
  html.tablet-terminal #movement[data-step="signature"] #signature{height:clamp(190px,29vh,270px)}
