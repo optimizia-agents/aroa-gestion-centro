@@ -268,6 +268,11 @@ function showTabletCategoryStep() {
   movementChoice = '';
   element('confirmation').hidden = true;
   element('terminal').hidden = true;
+  element('management').hidden = true;
+  element('present-panel').hidden = true;
+  historyPanel.hidden = true;
+  element('refresh-present').hidden = true;
+  element('evacuation-subtitle').hidden = true;
   element('tablet-back').hidden = true;
   element('tablet-step-title').hidden = true;
   element('preview-nav').hidden = false;
