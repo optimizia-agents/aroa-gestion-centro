@@ -410,13 +410,20 @@ html.tablet-terminal main{touch-action:pan-x pan-y}
 html.tablet-terminal #person-panel[data-person-type="external"] #search-results{display:flex;flex-wrap:nowrap;gap:10px;width:100%;max-width:100%;max-height:none;margin:4px 0 8px;padding:2px 2px 10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9bbeb5 transparent}
 html.tablet-terminal #person-panel[data-person-type="external"] #search-results li{flex:0 0 clamp(240px,42vw,380px);max-width:78vw;padding:0;scroll-snap-align:start}
 html.tablet-terminal #person-panel[data-person-type="external"] #search-results button{min-height:56px;white-space:normal;overflow-wrap:anywhere;text-align:left}
+/* Keep each tablet home card's icon, title and explanation grouped and centered. */
+html.tablet-terminal #preview-nav button{display:grid;grid-template-rows:auto auto auto;align-content:center;justify-items:center;gap:clamp(8px,1.5vh,16px);padding:clamp(14px,2vw,28px);text-align:center;line-height:1.2}
+html.tablet-terminal #preview-nav button::before,html.tablet-terminal #preview-nav button::after{display:none!important;content:none!important}
+html.tablet-terminal #preview-nav .tablet-nav-icon{display:block;font-size:clamp(2.5rem,5vw,4rem);line-height:1}
+html.tablet-terminal #preview-nav .tablet-nav-title{display:block;font-size:clamp(1.45rem,2vw,2rem);font-weight:800;line-height:1.15}
+html.tablet-terminal #preview-nav .tablet-nav-detail{display:block;max-width:30em;margin:0 auto;color:#69838a;font-size:clamp(.9rem,1.25vw,1.08rem);font-weight:550;line-height:1.35}
+html.tablet-terminal #preview-nav [data-panel="Interior"] .tablet-nav-detail{color:#52786c}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1><span class="desktop-presence-title">Registro de presencia</span><span class="tablet-presence-title">SALES CENTER FUENLABRADA</span></h1><p>Entradas, salidas y firmas del personal y las visitas.</p><p class="tablet-address">Miguel Servet 15, Nave 1, 28946 Fuenlabrada</p></div></header>
 <nav id="preview-nav" aria-label="Registro de presencia" hidden>
-<button type="button" data-panel="Internos">Internos</button>
-<button type="button" data-panel="Externos">Externos</button>
-<button type="button" data-panel="Interior">Personas en el interior</button>
+<button type="button" data-panel="Internos"><span class="tablet-nav-icon" aria-hidden="true">👥</span><span class="tablet-nav-title">Internos</span><span class="tablet-nav-detail">Personal habitual del centro</span></button>
+<button type="button" data-panel="Externos"><span class="tablet-nav-icon" aria-hidden="true">🤝</span><span class="tablet-nav-title">Externos</span><span class="tablet-nav-detail">Visitas y empresas contratistas</span></button>
+<button type="button" data-panel="Interior"><span class="tablet-nav-icon" aria-hidden="true">🧭</span><span class="tablet-nav-title">Personas en el interior</span><span class="tablet-nav-detail">Recuento actual para evacuación</span></button>
 <button type="button" data-panel="Historial">Historial</button>
 </nav>
 <details class="directory-admin" id="directory-admin" hidden>
@@ -517,5 +524,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #search-results 
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=48"></script>
+<script defer src="presencia.js?v=49"></script>
 </html>
