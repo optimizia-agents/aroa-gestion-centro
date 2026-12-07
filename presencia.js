@@ -91,6 +91,16 @@ function renderSyncStatus(stale) {
   status.textContent = stale ? 'Sin sincronizar · ' + updated : updated;
 }
 
+element('refresh-present').addEventListener('click', async () => {
+  const button = element('refresh-present');
+  if (refreshInProgress || saving) return;
+  button.disabled = true;
+  button.textContent = 'Actualizando…';
+  await refreshPresence();
+  button.textContent = '↻ Actualizar recuento';
+  button.disabled = false;
+});
+
 async function refreshPresence() {
   if (refreshInProgress || saving || document.hidden || !['Interior', 'Historial', 'Internos', 'Externos'].includes(activePanel)) return;
   refreshInProgress = true;
@@ -128,17 +138,19 @@ function selectPanel(panel) {
   element('confirmation').hidden = true;
   element('preview-nav').hidden = tabletTerminal;
   element('tablet-back').hidden = !tabletTerminal;
-  element('tablet-back').textContent = '← Cambiar tipo de persona';
+  element('tablet-back').textContent = tabletTerminal && panel === 'Interior' ? '← Volver al inicio' : '← Cambiar tipo de persona';
   activePanel = panel;
   showEntryTypes(false);
   chooseMovement('');
   element('tablet-step-title').hidden = !tabletTerminal;
-  element('tablet-step-title').textContent = tabletTerminal ? `¿Qué quieres hacer? · ${panel}` : '';
+  element('tablet-step-title').textContent = tabletTerminal ? (panel === 'Interior' ? 'Recuento de evacuación' : `¿Qué quieres hacer? · ${panel}`) : '';
   for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.panel === panel));
   const managementPanel = panel === 'Interior' || panel === 'Historial';
   element('terminal').hidden = managementPanel;
   element('management').hidden = !managementPanel;
   element('present-panel').hidden = panel !== 'Interior';
+  element('refresh-present').hidden = !(tabletTerminal && panel === 'Interior');
+  element('evacuation-subtitle').hidden = !(tabletTerminal && panel === 'Interior');
   historyPanel.hidden = panel !== 'Historial';
   const internal = panel === 'Internos';
   element('person-title').textContent = internal ? 'Personal habitual' : 'Visitas y contratistas';
@@ -180,7 +192,7 @@ function chooseMovement(choice) {
     element('tablet-required-note').hidden = !choice;
     element('movement').dataset.step = 'person';
     document.querySelector('#terminal .movement-choice').hidden = Boolean(choice);
-    element('tablet-back').textContent = choice ? '← Cambiar entrada o salida' : '← Cambiar tipo de persona';
+    element('tablet-back').textContent = choice ? '← Cambiar entrada o salida' : (activePanel === 'Interior' ? '← Volver al inicio' : '← Cambiar tipo de persona');
     element('tablet-step-title').textContent = choice
       ? `${choice === 'entrada' ? 'Entrada' : 'Salida'} · ${activePanel}`
       : `¿Qué quieres hacer? · ${activePanel}`;
@@ -315,8 +327,24 @@ function render() {
   if (activePanel === 'Interior') {
     const present = records.filter(row => !row.exit && !row.correction && !row.annulledAt);
     element('present-count').textContent = '· ' + present.length;
-    showList('present', present.map(row => [row.name, row.company, row.type, 'Entrada ' + timeOf(row.entry)].filter(Boolean).join(' · ')));
+    if (tabletTerminal) {
+      const list = element('present');
+      list.replaceChildren(...(present.length ? present.map(row => {
+        const item = document.createElement('li');
+        const name = document.createElement('span');
+        name.className = 'evac-name';
+        name.textContent = row.name || 'SIN NOMBRE';
+        const details = document.createElement('span');
+        details.className = 'evac-details';
+        details.textContent = [row.company, row.type, 'Entrada ' + timeOf(row.entry)].filter(Boolean).join(' · ');
+        item.append(name, details);
+        return item;
+      }) : [Object.assign(document.createElement('li'), {textContent: 'No hay personas registradas dentro en este momento.'})]));
+    } else {
+      showList('present', present.map(row => [row.name, row.company, row.type, 'Entrada ' + timeOf(row.entry)].filter(Boolean).join(' · ')));
+    }
     present.forEach((row, index) => {
+      if (tabletTerminal) return;
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'secondary';

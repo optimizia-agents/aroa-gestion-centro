@@ -131,7 +131,7 @@ button:active{transform:translateY(1px)}
 @media(max-width:649px){body{padding:10px}.presence-hero{padding:17px}.presence-heading{align-items:stretch}.presence-heading>button{width:100%}#history-panel .presence-heading{gap:12px}.history-tools{gap:8px}.history-scroll{margin-inline:-2px}.history-scroll th,.history-scroll td{padding:8px}.person-choice{align-items:stretch;flex-direction:column}.person-choice button{width:100%}}
 html.tablet-terminal body{min-height:100%;padding:clamp(12px,2.4vw,28px);background:#f1f6f4}
 html.tablet-terminal #preview-nav{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:2px}
-html.tablet-terminal #preview-nav [data-panel="Interior"],html.tablet-terminal #preview-nav [data-panel="Historial"]{display:none!important}
+html.tablet-terminal #preview-nav [data-panel="Historial"]{display:none!important}
 html.tablet-terminal .presence-hero{padding:clamp(18px,2.6vw,32px)}
 html.tablet-terminal #terminal{display:block}
 html.tablet-terminal #movement{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px}
@@ -144,7 +144,7 @@ html.tablet-terminal .presence-hero p{font-size:clamp(1.05rem,1.8vw,1.35rem)}
 html.tablet-terminal #preview-nav{align-self:start;gap:clamp(14px,2vw,24px);padding:0;border:0;background:transparent;box-shadow:none}
 html.tablet-terminal #preview-nav button{min-height:clamp(112px,23vh,220px);flex-direction:column;gap:12px;border:1px solid #d5e5e0;border-radius:22px;background:linear-gradient(145deg,#fff,#f8fcfa);box-shadow:0 10px 24px #173b4810;font-size:clamp(1.4rem,2.4vw,2rem)}
 html.tablet-terminal #preview-nav button::before{font-size:clamp(2rem,4vw,3.2rem);color:#328477}
-html.tablet-terminal #preview-nav button[data-panel="Internos"]::before{content:"👥"}html.tablet-terminal #preview-nav button[data-panel="Externos"]::before{content:"🤝"}
+html.tablet-terminal #preview-nav button[data-panel="Internos"]::before{content:"👥"}html.tablet-terminal #preview-nav button[data-panel="Externos"]::before{content:"🤝"}html.tablet-terminal #preview-nav button[data-panel="Interior"]::before{content:"🧭"}
 html.tablet-terminal #preview-nav button:active,html.tablet-terminal .movement-choice button:active{transform:scale(.985)}
 html.tablet-terminal #terminal{align-self:stretch}
 html.tablet-terminal .movement-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(14px,2vw,24px);margin:0}
@@ -216,6 +216,8 @@ html.tablet-terminal #preview-nav button{height:100%;min-height:0;justify-conten
 html.tablet-terminal #preview-nav button::before{font-size:clamp(3.2rem,7vw,5.5rem)}
 html.tablet-terminal #preview-nav button[data-panel="Internos"]::after{content:"Personal habitual del centro"}
 html.tablet-terminal #preview-nav button[data-panel="Externos"]::after{content:"Visitas y empresas contratistas"}
+html.tablet-terminal #preview-nav button[data-panel="Interior"]{grid-column:1/-1;border-color:#b9d8c8;background:linear-gradient(120deg,#f2faf5,#fff);color:#205947}
+html.tablet-terminal #preview-nav button[data-panel="Interior"]::after{content:"Recuento actual para evacuación"}
 html.tablet-terminal #preview-nav button::after{color:#69838a;font-size:clamp(1rem,1.6vw,1.22rem);font-weight:550;letter-spacing:0}
 html.tablet-terminal main:has(#terminal:not([hidden])):has(#terminal .movement-choice:not([hidden])){grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
 html.tablet-terminal #terminal{display:flex;min-height:0;height:100%;flex-direction:column}
@@ -373,6 +375,20 @@ html.tablet-terminal #tablet-required-note{flex:0 1 auto;max-width:48%;margin:0!
  html.tablet-terminal #tablet-step-title{flex-basis:100%}
  html.tablet-terminal #tablet-required-note{flex-basis:100%;max-width:none;text-align:left}
 }
+html.tablet-terminal #management{display:block;width:100%;min-height:0}
+html.tablet-terminal #present-panel{padding:clamp(16px,2.4vw,30px);border-radius:20px}
+html.tablet-terminal #present-panel .presence-heading{align-items:center;gap:14px;padding-bottom:14px}
+html.tablet-terminal #present-panel .presence-heading h2{font-size:clamp(1.45rem,2.8vw,2.15rem)}
+html.tablet-terminal #present-count{display:inline-flex;align-items:center;justify-content:center;min-width:2.1em;min-height:2.1em;margin-left:8px;padding:0 10px;border-radius:99px;background:#e4f3eb;color:#216249;font-size:.95em;font-variant-numeric:tabular-nums;vertical-align:middle}
+html.tablet-terminal #start-entry{display:none!important}
+html.tablet-terminal #refresh-present{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:10px 18px;font-size:clamp(1rem,1.7vw,1.2rem)}
+html.tablet-terminal #present{gap:10px;margin-top:12px}
+html.tablet-terminal #present li{display:block;min-height:68px;padding:14px 18px;border-left-width:5px;font-size:clamp(1rem,1.7vw,1.25rem);line-height:1.45}
+html.tablet-terminal #present li .evac-name{display:block;color:#173b48;font-size:1.08em;font-weight:800}
+html.tablet-terminal #present li .evac-details{display:block;margin-top:2px;color:#577179;font-size:.9em}
+html.tablet-terminal #present li button{display:none!important}
+html.tablet-terminal #present li:only-child{color:#60777e}
+html.tablet-terminal #presence-sync{margin:10px 0 0}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
@@ -444,8 +460,8 @@ html.tablet-terminal #tablet-required-note{flex:0 1 auto;max-width:48%;margin:0!
 </section>
 <div id="management" hidden>
 <section id="present-panel">
-<div class="presence-heading"><h2>Quién consta dentro <span id="present-count"></span></h2>
-<button id="start-entry" type="button" aria-expanded="false" aria-controls="entry-types">Registrar entrada</button></div>
+<div class="presence-heading"><div><h2>Personas en el interior <span id="present-count"></span></h2><p id="evacuation-subtitle" hidden>Recuento actual para evacuación</p></div>
+<div class="actions"><button id="refresh-present" class="secondary" type="button" hidden>↻ Actualizar recuento</button><button id="start-entry" type="button" aria-expanded="false" aria-controls="entry-types">Registrar entrada</button></div></div>
 <div class="actions movement-choice" id="entry-types" hidden>
 <button type="button" class="secondary" data-start-entry="Internos">Personal habitual</button>
 <button type="button" class="secondary" data-start-entry="Externos">Visitas y contratistas</button>
