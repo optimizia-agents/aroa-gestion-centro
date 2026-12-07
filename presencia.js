@@ -92,17 +92,25 @@ function renderSyncStatus(stale) {
 }
 
 async function refreshPresence() {
-  if (refreshInProgress || saving || document.hidden || !['Interior', 'Historial'].includes(activePanel)) return;
+  if (refreshInProgress || saving || document.hidden || !['Interior', 'Historial', 'Internos', 'Externos'].includes(activePanel)) return;
   refreshInProgress = true;
-  const previous = JSON.stringify(sharedRecords);
+  const previous = JSON.stringify([sharedRecords, directoryNames]);
   try {
     await requestPresence('load');
-    if (JSON.stringify(sharedRecords) !== previous) render();
+    if (JSON.stringify([sharedRecords, directoryNames]) !== previous) {
+      if (['Interior', 'Historial'].includes(activePanel)) render();
+      else if (!hasEntryDraft()) loadPeople({preserveForm: true});
+    }
   } catch {
     renderSyncStatus(true);
   } finally {
     refreshInProgress = false;
   }
+}
+
+function hasEntryDraft() {
+  return signed || ['new-name', 'identification', 'company', 'escort', 'badge', 'vehicle', 'host']
+    .some(id => Boolean(element(id).value.trim())) || Boolean(element('leaflet').value);
 }
 
 function showEntryTypes(show) {
@@ -424,7 +432,14 @@ function showList(id, entries) {
 let addingPerson = false;
 let people = [];
 
-function loadPeople(selected = '') {
+function loadPeople({preserveForm = false} = {}) {
+  const selectedValue = element('person').value;
+  const previousPerson = selectedValue !== '' ? people[Number(selectedValue)] : null;
+  const previousPersonKey = previousPerson
+    ? JSON.stringify([searchText(previousPerson.name), searchText(previousPerson.company)])
+    : '';
+  const previousSearch = preserveForm ? element('person-search').value : '';
+  const previousAddingPerson = preserveForm && addingPerson;
   const internal = activePanel === 'Internos';
   const records = internal ? [] : readRecords().filter(row => row.type === activePanel);
   const contacts = directoryNames.filter(row => row.type === activePanel);
@@ -447,11 +462,25 @@ function loadPeople(selected = '') {
   }
   const companyFilter = internal && movementChoice === 'entrada' ? element('internal-company').value : '';
   people = [...unique.values()]
-    .filter(row => !companyFilter || !row.company || row.company === companyFilter)
+    .filter(row => !companyFilter || !row.company || searchText(row.company) === searchText(companyFilter))
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
-  element('person-search').value = '';
-  renderPersonOptions(selected);
-  addingPerson = false;
+  if (preserveForm) {
+    element('person-search').value = previousSearch;
+    addingPerson = previousAddingPerson;
+    let selectedIndex = previousPersonKey
+      ? people.findIndex(row => JSON.stringify([searchText(row.name), searchText(row.company)]) === previousPersonKey)
+      : -1;
+    if (selectedIndex < 0 && previousPerson) {
+      const nameMatches = people.map((row, index) => searchText(row.name) === searchText(previousPerson.name) ? index : -1)
+        .filter(index => index >= 0);
+      if (nameMatches.length === 1) selectedIndex = nameMatches[0];
+    }
+    renderPersonOptions(selectedIndex < 0 ? '' : String(selectedIndex));
+  } else {
+    element('person-search').value = '';
+    addingPerson = false;
+    renderPersonOptions();
+  }
   updatePersonFields();
 }
 

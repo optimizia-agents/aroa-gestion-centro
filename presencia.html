@@ -46,6 +46,7 @@ ul{list-style:none;padding:0;margin:0;max-height:17rem;overflow:auto}li{padding:
 #present li{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .confirmation{text-align:center;padding:clamp(18px,4vw,44px);background:#eff8f2;border-color:#a5c9ad}.confirmation h2{color:#215032;font-size:clamp(1.4rem,4vw,2rem)}
 @media(min-width:650px){#movement,#management{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+@media(min-width:650px){#movement:has(#signature-panel[hidden]) #person-panel{grid-column:1/-1}}
 @media(max-width:480px){body{padding:8px}button{padding-inline:6px;font-size:.875rem}fieldset,section{padding:9px}.person-choice{gap:5px}}
 #search-feedback{margin:5px 0;color:#52686d;font-size:.875rem}
 #search-results{max-height:9rem;margin:0 0 8px;padding:2px}
@@ -412,5 +413,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=41"></script>
+<script defer src="presencia.js?v=42"></script>
 </html>

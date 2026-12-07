@@ -351,7 +351,7 @@
       <main class="main">
         <header class="topbar">
           <div><p class="eyebrow">SALES CENTER · FUENLABRADA</p><small class="app-purpose">Gestión integral del centro</small><h1 id="page-title">Centro</h1></div>
-          <div class="top-actions"><span class="sync-dot"></span><span class="sync-label" id="sync-label">Firebase · esperando acceso</span><span class="sync-time" id="top-sync-time" aria-live="polite"></span><button class="refresh-button" id="download-workbook" title="Descargar una copia actualizada en Excel">⇩ Descargar Excel</button><button class="refresh-button" data-refresh title="Comprobar y actualizar los datos">↻ Actualizar</button><div class="avatar">AR</div></div>
+          <div class="top-actions"><span class="sync-dot"></span><span class="sync-label" id="sync-label">Firebase · esperando acceso</span><span class="sync-time" id="top-sync-time" aria-live="polite"></span><button class="refresh-button" id="download-workbook" title="Descargar la copia Excel de gestión. Para el historial de presencia, usa la descarga de esa pestaña.">⇩ Excel de gestión</button><button class="refresh-button" data-refresh title="Comprobar y actualizar los datos">↻ Actualizar</button><div class="avatar">AR</div></div>
         </header>
         <div id="data-alert" class="data-alert" role="status" aria-live="polite" hidden></div>
 
@@ -421,7 +421,7 @@
         </section>
 
         <section id="presence-view" class="view">
-          <iframe id="presence-frame" title="Gestión de presencia" loading="lazy" data-source="presencia.html?v=50" style="width:100%;height:780px;border:0"></iframe>
+          <iframe id="presence-frame" title="Gestión de presencia" loading="lazy" data-source="presencia.html?v=51" style="width:100%;height:780px;border:0"></iframe>
         </section>
         <section id="applications-view" class="view">
           <div class="hero-row"><div><h2>Aplicaciones</h2><p>Enlaces de trabajo habituales para abrirlos rápidamente desde aquí.</p></div><button class="primary" data-new-application>＋ Nueva aplicación</button></div>
@@ -518,7 +518,7 @@
 <script>document.body.classList.add('auth-locked')</script>
 <div id="firebase-auth-fallback" class="auth-fallback" role="status" aria-live="polite"><div class="auth-fallback-card"><p class="eyebrow">ACCESO PRIVADO</p><h1>Entrar en Aroa Gestión</h1><p>La pantalla de acceso está tardando en cargar. Tus datos están protegidos y no se ha modificado nada.</p><p class="auth-fallback-status">Pulsa «Reintentar carga» para volver a preparar la aplicación.</p><button type="button" onclick="window.location.reload()">Reintentar carga</button></div></div>
 <script>if(!window.TABLET_MODE){const excel=document.createElement('script');excel.defer=true;excel.src='vendor-xlsx.full.min.js?v=20260918';document.head.append(excel)}</script>
-<script defer src="app.js?v=20261207-presence-uppercase-1"></script>
+<script defer src="app.js?v=20261207-presence-audit-fixes-1"></script>
 
 <style>
 .editor-grid [hidden]{display:none!important}

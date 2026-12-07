@@ -1239,5 +1239,6 @@ window.addEventListener('message', async event => {
 
 document.getElementById('presence-nav')?.addEventListener('click', () => {
  const frame = document.getElementById('presence-frame');
- if (frame && firebaseUser) frame.src = window.TABLET_MODE ? `${frame.dataset.source}&terminal=1` : frame.dataset.source;
+ const source = window.TABLET_MODE ? `${frame?.dataset.source}&terminal=1` : frame?.dataset.source;
+ if (frame && firebaseUser && source && frame.getAttribute('src') !== source) frame.src = source;
 });
