@@ -307,9 +307,23 @@ html.tablet-terminal #person-panel[data-person-type="internal"]:has(#person-sear
 html.tablet-terminal #person-panel[data-person-type="internal"]:has(#person-search-label:not([hidden])) .person-choice{grid-column:1/-1;grid-row:4}
 html.tablet-terminal #person-panel[data-person-type="internal"]:has(#person-search-label:not([hidden])) #visit-details{grid-row:5}
 html.tablet-terminal #person-panel[data-person-type="external"] #person-search-label,html.tablet-terminal #person-panel[data-person-type="external"] .person-choice{grid-column:1/-1}
+/* In new-person mode, keep the required identity and company fields before the optional visit details. */
+html.tablet-terminal #person-panel:has(#add-person[aria-expanded="true"]) .person-choice>label{display:none}
+html.tablet-terminal #person-panel[data-person-type="internal"]:has(#add-person[aria-expanded="true"]) #new-person{grid-column:1/-1;grid-row:3}
+html.tablet-terminal #person-panel[data-person-type="internal"]:has(#add-person[aria-expanded="true"]) #visit-details{grid-column:1/-1;grid-row:4}
+html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) .person-choice{grid-column:1/-1;grid-row:2}
+html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #new-person{grid-column:1/-1;grid-row:3}
+html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #visit-details{grid-column:1/-1;grid-row:4}
+html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #visit-details #external-company-label{grid-column:1/-1;grid-row:1}
 @media(max-width:760px){
  html.tablet-terminal #person-panel{grid-template-columns:minmax(0,1fr);gap:0}
  html.tablet-terminal #person-panel[data-person-type="internal"] #internal-company-label,html.tablet-terminal #person-panel[data-person-type="internal"] .person-choice{grid-column:1;grid-row:auto}
+ html.tablet-terminal #person-panel[data-person-type="internal"]:has(#add-person[aria-expanded="true"]) #new-person{grid-row:3}
+ html.tablet-terminal #person-panel[data-person-type="internal"]:has(#add-person[aria-expanded="true"]) #visit-details{grid-row:4}
+ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) .person-choice{grid-row:2}
+ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #new-person{grid-row:3}
+ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #visit-details{grid-row:4}
+ html.tablet-terminal #person-panel[data-person-type="external"]:has(#add-person[aria-expanded="true"]) #visit-details #external-company-label{grid-column:1/-1;grid-row:1}
 }
 @media(orientation:landscape) and (min-width:761px){
  html.tablet-terminal #movement[data-step="signature"]{align-content:start}
