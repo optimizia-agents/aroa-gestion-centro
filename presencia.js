@@ -601,7 +601,7 @@ function updatePersonFields() {
   element('person').required = !newPerson;
   element('new-name').required = newPerson;
   element('new-name-label').hidden = !newPerson;
-  element('person-search-label').hidden = newPerson || activePanel !== 'Externos';
+  element('person-search-label').hidden = newPerson || !['Internos', 'Externos'].includes(activePanel);
   if (newPerson) {
     element('search-feedback').hidden = true;
     element('search-results').hidden = true;

@@ -303,6 +303,9 @@ html.tablet-terminal #person-panel .panel-title,html.tablet-terminal #person-pan
 html.tablet-terminal #person-panel[data-person-type="internal"] #internal-company-label{grid-column:1;grid-row:2}
 html.tablet-terminal #person-panel[data-person-type="internal"] .person-choice{grid-column:2;grid-row:2;align-self:end}
 html.tablet-terminal #person-panel[data-person-type="internal"] #visit-details{grid-row:3}
+html.tablet-terminal #person-panel[data-person-type="internal"]:has(#person-search-label:not([hidden])) #person-search-label{grid-column:1/-1;grid-row:3}
+html.tablet-terminal #person-panel[data-person-type="internal"]:has(#person-search-label:not([hidden])) .person-choice{grid-column:1/-1;grid-row:4}
+html.tablet-terminal #person-panel[data-person-type="internal"]:has(#person-search-label:not([hidden])) #visit-details{grid-row:5}
 html.tablet-terminal #person-panel[data-person-type="external"] #person-search-label,html.tablet-terminal #person-panel[data-person-type="external"] .person-choice{grid-column:1/-1}
 @media(max-width:760px){
  html.tablet-terminal #person-panel{grid-template-columns:minmax(0,1fr);gap:0}
@@ -413,5 +416,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=43"></script>
+<script defer src="presencia.js?v=44"></script>
 </html>
