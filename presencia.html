@@ -335,7 +335,7 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 <p id="tablet-required-note" hidden>Los campos con * son obligatorios. Los demás son opcionales.</p>
 <section id="person-panel" aria-labelledby="person-title">
 <h2 id="person-title" class="panel-title">Personal habitual</h2>
-<label id="internal-company-label"><span>Empresa interna <span id="internal-company-star" class="required-star" hidden>*</span></span> <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
+<label id="internal-company-label"><span><span id="internal-company-caption">Filtrar por empresa</span> <span id="internal-company-star" class="required-star" hidden>*</span></span> <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
 <label id="person-search-label">Buscar por nombre, apellido o empresa<input id="person-search" type="search" autocomplete="off"></label>
 <div id="search-feedback" role="status" hidden></div>
 <ul id="search-results" aria-label="Coincidencias de búsqueda" hidden></ul>
@@ -345,13 +345,13 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 <div id="new-person" hidden>
 <label id="new-name-label"><span>Nombre y apellidos <span class="required-star">*</span></span> <input id="new-name" maxlength="100"></label>
-<label id="identification-field"><span>DNI <span class="required-star">*</span></span> <input id="identification" maxlength="35" autocomplete="off"></label>
-
-<label id="external-company-label" hidden><span>Empresa <span class="optional-label">(opcional)</span></span> <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
+<label id="identification-field"><span><span id="identification-caption">DNI</span> <span class="required-star">*</span></span> <input id="identification" maxlength="35" autocomplete="off"></label>
+<small id="identification-help" hidden></small>
 </div>
 <div id="visit-details" class="visit-details">
-<div class="visit-details-heading">Datos opcionales <span>si procede</span></div>
+<div class="visit-details-heading">Datos de esta visita <span>algunos son opcionales</span></div>
 <div class="visit-grid">
+<label id="external-company-label" hidden><span>Empresa <span id="external-company-star" class="required-star" hidden>*</span></span> <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
 <label id="escort-label" hidden><span>Acompañante <span class="optional-label">(opcional)</span></span> <input id="escort" maxlength="100"></label>
 <label id="badge-label" hidden><span>Distintivo <span class="optional-label">(opcional)</span></span> <input id="badge" maxlength="40"></label>
 <label id="vehicle-label" hidden><span>Matrícula del vehículo <span class="optional-label">(opcional)</span></span> <input id="vehicle" maxlength="20"></label>
@@ -411,5 +411,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=39"></script>
+<script defer src="presencia.js?v=40"></script>
 </html>

@@ -1123,6 +1123,7 @@ window.addEventListener('message', async event => {
        typeof identification !== 'string' || !identification.trim() || identification.length > 35 ||
        typeof vehicle !== 'string' || vehicle.length > 20 || typeof host !== 'string' || host.length > 100 ||
        !['', 'Sí', 'No'].includes(leaflet) ||
+       ((entry || type === 'Internos') && !company.trim()) ||
        (type === 'Internos' && !internalCompanies.includes(company)) ||
        ((typeof signature !== 'string' || signature.length > 60000 ||
        !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(signature)))) {
@@ -1147,7 +1148,7 @@ window.addEventListener('message', async event => {
     if (isNew || type === 'Internos' || identification) {
      const provider = providers.find(item => companyKey(item) === companyKey(company));
      const group = type === 'Internos' ? INTERNAL_CONTACTS_KEY :
-      provider && (Object.keys(contacts).find(item => companyKey(item) === companyKey(provider)) || provider);
+      (provider && (Object.keys(contacts).find(item => companyKey(item) === companyKey(provider)) || provider)) || canonicalProvider(company);
      if (group) {
       const people = contacts[group] ||= [];
       const existing = people.find(person => key(person.name) === key(name) &&
@@ -1157,6 +1158,7 @@ window.addEventListener('message', async event => {
         ...(type === 'Internos' ? {presenceInternal: true} : {})});
       } else {
        if (!existing.identification && identification) existing.identification = identification;
+       if (!existing.company && company) existing.company = company;
        if (type === 'Internos' && isNew) {
         existing.company = company;
         existing.presenceInternal = true;

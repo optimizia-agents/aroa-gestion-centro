@@ -56,6 +56,15 @@ function clearSignature() {
   signed = false;
 }
 
+function clearEntryDetails() {
+  for (const id of ['new-name', 'identification', 'company', 'escort', 'badge', 'vehicle', 'host', 'leaflet']) {
+    element(id).value = '';
+  }
+  element('person-message').textContent = '';
+  element('message').textContent = '';
+  clearSignature();
+}
+
 function renderSyncStatus(stale) {
   const status = element('presence-sync');
   status.dataset.stale = String(stale);
@@ -92,6 +101,7 @@ for (const button of document.querySelectorAll('[data-start-entry]')) {
 
 function selectPanel(panel) {
   clearTimeout(confirmationTimer);
+  addingPerson = false;
   if (panel === 'Internos' || panel === 'Externos') historyType = panel;
   element('confirmation').hidden = true;
   element('preview-nav').hidden = tabletTerminal;
@@ -119,6 +129,9 @@ function selectPanel(panel) {
   element('host-label').hidden = internal;
   element('leaflet-label').hidden = internal;
   element('internal-company').value = '';
+  element('internal-company').options[0].textContent = 'Todas las empresas internas';
+  element('person').value = '';
+  clearEntryDetails();
   element('person-panel').hidden = false;
   element('signature-panel').hidden = tabletTerminal;
   element('tablet-sign-next').hidden = !tabletTerminal;
@@ -128,6 +141,7 @@ function selectPanel(panel) {
   element('tablet-sign-summary').hidden = true;
   element('message').textContent = '';
   clearSignature();
+  updatePersonFields();
   render();
 }
 
@@ -150,7 +164,10 @@ function chooseMovement(choice) {
       : `¿Qué quieres hacer? · ${activePanel}`;
   }
   element('message').textContent = '';
-  if (choice) loadPeople();
+  if (choice) {
+    clearEntryDetails();
+    loadPeople();
+  }
 }
 
 element('choose-entry').addEventListener('click', () => chooseMovement('entrada'));
@@ -183,13 +200,13 @@ element('tablet-sign-next').addEventListener('click', () => {
   const name = addingPerson ? element('new-name').value.trim() : person?.name || '';
   const company = addingPerson
     ? element(internal ? 'internal-company' : 'company').value.trim()
-    : person?.company || (internal ? element('internal-company').value : '');
+    : person?.company || element(internal ? 'internal-company' : 'company').value.trim();
   const identification = element('identification').value.trim() || person?.identification || '';
-  if (!name || (internal && !company)) {
+  if (!name || (movementChoice === 'entrada' && !company)) {
     element('person-message').textContent = !name
       ? (addingPerson ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.')
-      : 'Selecciona una empresa interna.';
-    (addingPerson ? element('new-name') : element('person')).focus();
+      : (internal ? 'Selecciona la empresa interna.' : 'Indica la empresa de la persona externa.');
+    (!name ? (addingPerson ? element('new-name') : element('person')) : element(internal ? 'internal-company' : 'company')).focus();
     return;
   }
   if (!identification) {
@@ -392,13 +409,22 @@ function loadPeople(selected = '') {
   const internal = activePanel === 'Internos';
   const records = internal ? [] : readRecords().filter(row => row.type === activePanel);
   const contacts = directoryNames.filter(row => row.type === activePanel);
-  const candidates = movementChoice === 'salida'
-    ? readRecords().filter(row => row.type === activePanel && !row.exit && !row.correction && !row.annulledAt)
-    : [...contacts, ...records];
+  const openRecords = readRecords().filter(row => row.type === activePanel && !row.exit && !row.correction && !row.annulledAt);
+  const exitCandidates = openRecords.map(row => {
+    const contact = contacts.find(person => searchText(person.name) === searchText(row.name) &&
+      (!person.company || !row.company || searchText(person.company) === searchText(row.company)));
+    return contact ? {...row, identification: row.identification || contact.identification || '', company: row.company || contact.company || ''} : row;
+  });
+  const candidates = movementChoice === 'salida' ? exitCandidates : [...contacts, ...records];
   const unique = new Map();
   for (const row of candidates) {
     const key = JSON.stringify([row.name.toLowerCase(), row.company.toLowerCase()]);
-    unique.set(key, row);
+    const previous = unique.get(key);
+    unique.set(key, previous ? {
+      ...row,
+      identification: previous.identification || row.identification || '',
+      company: previous.company || row.company || ''
+    } : row);
   }
   const companyFilter = internal && movementChoice === 'entrada' ? element('internal-company').value : '';
   people = [...unique.values()]
@@ -450,6 +476,7 @@ function showSearchResults(tokens, options) {
     button.textContent = option.text;
     button.addEventListener('click', () => {
       element('person-search').value = '';
+      clearEntryDetails();
       renderPersonOptions(option.value);
       updatePersonFields();
       element('person').focus();
@@ -460,7 +487,9 @@ function showSearchResults(tokens, options) {
 }
 
 element('person-search').addEventListener('input', () => {
+  const previous = element('person').value;
   renderPersonOptions(element('person').value);
+  if (previous !== element('person').value) clearEntryDetails();
   updatePersonFields();
 });
 
@@ -486,61 +515,82 @@ function samePerson(first, second) {
 
 function updatePersonFields() {
   const newPerson = addingPerson;
-  element('entry-action').hidden = movementChoice !== 'entrada';
-  element('exit-action').hidden = movementChoice !== 'salida';
-  element('add-person').hidden = movementChoice !== 'entrada';
-  element('visit-details').hidden = movementChoice !== 'entrada';
-  element('internal-company-label').hidden = activePanel !== 'Internos' || movementChoice !== 'entrada';
+  const selectedPerson = !newPerson && element('person').value !== '' ? people[Number(element('person').value)] : null;
+  const personReady = newPerson || Boolean(selectedPerson);
+  const missingExistingIdentification = Boolean(selectedPerson && !selectedPerson.identification);
+  const needsIdentification = newPerson || missingExistingIdentification;
+  const missingExistingCompany = Boolean(selectedPerson && !selectedPerson.company);
+  const needsInternalCompany = activePanel === 'Internos' && movementChoice === 'entrada' &&
+    (newPerson || missingExistingCompany);
+  const internalCompanyFilter = activePanel === 'Internos' && movementChoice === 'entrada' &&
+    !newPerson && !selectedPerson;
+  const needsExternalCompany = activePanel === 'Externos' && movementChoice === 'entrada' &&
+    (newPerson || missingExistingCompany);
+
+  element('entry-action').hidden = movementChoice !== 'entrada' || !personReady;
+  element('exit-action').hidden = movementChoice !== 'salida' || !personReady;
+  element('add-person').hidden = movementChoice !== 'entrada' || !['Internos', 'Externos'].includes(activePanel);
+  element('visit-details').hidden = movementChoice !== 'entrada' || !personReady;
+  element('signature-panel').hidden = tabletTerminal || !personReady;
+  element('tablet-sign-next').hidden = !tabletTerminal || !movementChoice || !personReady;
+  element('internal-company-label').hidden = !(needsInternalCompany || internalCompanyFilter);
+  element('internal-company-caption').textContent = needsInternalCompany ? 'Empresa interna' : 'Filtrar por empresa';
+  element('internal-company').options[0].textContent = needsInternalCompany ? 'Selecciona una empresa' : 'Todas las empresas internas';
+  element('internal-company').required = needsInternalCompany;
+  element('internal-company-star').hidden = !needsInternalCompany;
+  element('external-company-label').hidden = !needsExternalCompany;
+  element('company').required = needsExternalCompany;
+  element('external-company-star').hidden = !needsExternalCompany;
   element('escort-label').hidden = activePanel !== 'Internos';
   element('badge-label').hidden = activePanel !== 'Internos';
   element('vehicle-label').hidden = activePanel !== 'Internos';
   element('host-label').hidden = activePanel !== 'Externos';
   element('leaflet-label').hidden = activePanel !== 'Externos';
+  element('identification-field').hidden = !needsIdentification;
+  element('identification').required = needsIdentification;
+  element('identification-help').hidden = !missingExistingIdentification;
+  element('identification-help').textContent = missingExistingIdentification
+    ? 'Esta persona ya existe, pero su ficha no tiene DNI. Añádelo para completar sus datos.'
+    : 'El DNI se guardará en su ficha para próximos registros.';
   element('person-required-star').hidden = newPerson;
   element('add-person').setAttribute('aria-expanded', String(newPerson));
   element('add-person').textContent = newPerson ? 'Cancelar alta' : '＋ Dar de alta';
   element('person').disabled = newPerson;
   element('person').required = !newPerson;
   element('new-name').required = newPerson;
-  const selectedPerson = !newPerson && element('person').value !== '' ? people[Number(element('person').value)] : null;
-  const needsIdentification = newPerson || !selectedPerson?.identification;
   element('new-name-label').hidden = !newPerson;
-  element('identification-field').hidden = !needsIdentification;
-  element('identification').required = needsIdentification;
-  const internalCompanyRequired = activePanel === 'Internos' && movementChoice === 'entrada' &&
-    (newPerson || !selectedPerson?.company);
-  element('internal-company').required = internalCompanyRequired;
-  element('internal-company-star').hidden = !internalCompanyRequired;
-  element('external-company-label').hidden = activePanel !== 'Externos' || !newPerson;
   element('person-search-label').hidden = newPerson || activePanel !== 'Externos';
   if (newPerson) {
     element('search-feedback').hidden = true;
     element('search-results').hidden = true;
   }
-  element('new-person').hidden = !needsIdentification;
+  element('new-person').hidden = !(newPerson || missingExistingIdentification);
   element('exit-action').disabled = !element('person').value;
-  element('new-name').value = '';
-  element('identification').value = '';
-  element('badge').value = '';
-  element('vehicle').value = '';
-  element('host').value = '';
-  element('leaflet').value = '';
-  element('company').value = '';
-  element('escort').value = '';
-  clearSignature();
 }
 
 element('internal-company').addEventListener('change', () => {
-  if (!addingPerson) loadPeople();
+  if (addingPerson) {
+    updatePersonFields();
+    return;
+  }
+  const value = element('person').value;
+  const selectedPerson = value !== '' ? people[Number(value)] : null;
+  if (selectedPerson && !selectedPerson.company) {
+    updatePersonFields();
+    return;
+  }
+  clearEntryDetails();
+  loadPeople();
 });
 
 element('person').addEventListener('change', () => {
+  clearEntryDetails();
   updatePersonFields();
 });
 element('add-person').addEventListener('click', () => {
   addingPerson = !addingPerson;
+  clearEntryDetails();
   if (!addingPerson) renderPersonOptions(element('person').value);
-  element('message').textContent = '';
   updatePersonFields();
   if (addingPerson) element('new-name').focus({preventScroll: true});
 });
@@ -567,7 +617,9 @@ element('movement').addEventListener('submit', async event => {
   const isNew = addingPerson;
   const person = value === '' || isNew ? null : people[Number(value)];
   const name = isNew ? element('new-name').value.trim() : person?.name;
-  const company = isNew ? element(internal ? 'internal-company' : 'company').value.trim() : (person?.company || (internal ? element('internal-company').value : ''));
+  const company = isNew
+    ? element(internal ? 'internal-company' : 'company').value.trim()
+    : person?.company || element(internal ? 'internal-company' : 'company').value.trim();
   const identification = element('identification').value.trim() || person?.identification || '';
   const escort = internal ? element('escort').value.trim() : '';
   const badge = internal ? element('badge').value.trim() : '';
@@ -576,8 +628,10 @@ element('movement').addEventListener('submit', async event => {
   const leaflet = internal ? '' : element('leaflet').value;
   const entry = event.submitter.value === 'entrada';
   const message = element('message');
-  if (!name || (internal && !company)) {
-    message.textContent = !name ? (isNew ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.') : 'Selecciona una empresa interna.';
+  if (!name || (entry && !company)) {
+    message.textContent = !name
+      ? (isNew ? 'Escribe el nombre y apellidos.' : 'Selecciona una persona.')
+      : (internal ? 'Selecciona la empresa interna.' : 'Indica la empresa de la persona externa.');
     return;
   }
   if (!identification) {
@@ -601,6 +655,7 @@ element('movement').addEventListener('submit', async event => {
   try {
     const savedAt = await requestPresence('save', {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew,
       correctPending: shouldCorrect ? current.entry : ''});
+    clearEntryDetails();
     loadPeople();
     showConfirmation(entry, savedAt);
   } catch (error) {
