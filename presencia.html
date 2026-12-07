@@ -417,6 +417,13 @@ html.tablet-terminal #preview-nav .tablet-nav-icon{display:block;font-size:clamp
 html.tablet-terminal #preview-nav .tablet-nav-title{display:block;font-size:clamp(1.45rem,2vw,2rem);font-weight:800;line-height:1.15}
 html.tablet-terminal #preview-nav .tablet-nav-detail{display:block;max-width:30em;margin:0 auto;color:#69838a;font-size:clamp(.9rem,1.25vw,1.08rem);font-weight:550;line-height:1.35}
 html.tablet-terminal #preview-nav [data-panel="Interior"] .tablet-nav-detail{color:#52786c}
+.pending-exit-dialog{box-sizing:border-box;width:min(640px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;border:1px solid #e4c57c;border-top:6px solid #c38821;border-radius:20px;padding:clamp(16px,3vw,30px);color:#163c48;background:#fff;box-shadow:0 20px 70px #102e4266}
+.pending-exit-dialog::backdrop{background:#102e4280}
+.pending-exit-dialog h2{margin:0 0 12px;font-size:clamp(1.35rem,3vw,2rem)}
+.pending-exit-dialog p{margin:0 0 14px;font-size:clamp(1rem,2vw,1.15rem);line-height:1.45}
+.pending-exit-dialog .safety-reminder{padding:12px 15px;border-radius:10px;background:#fff5da;color:#634307;border-left:4px solid #c38821}
+.pending-exit-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+.pending-exit-actions button{min-height:48px}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1><span class="desktop-presence-title">Registro de presencia</span><span class="tablet-presence-title">SALES CENTER FUENLABRADA</span></h1><p>Entradas, salidas y firmas del personal y las visitas.</p><p class="tablet-address">Miguel Servet 15, Nave 1, 28946 Fuenlabrada</p></div></header>
@@ -514,6 +521,7 @@ html.tablet-terminal #preview-nav [data-panel="Interior"] .tablet-nav-detail{col
 </div>
 <div class="history-tools">
 <label class="history-search" for="history-search"><span aria-hidden="true">⌕</span><input id="history-search" type="search" autocomplete="off" placeholder="Buscar por nombre, empresa, documento o matrícula"></label>
+<label><input id="history-missing-exit" type="checkbox"> Salidas sin registrar</label>
 <span id="history-count" aria-live="polite">0 registros</span>
 </div>
 <p id="history-empty" hidden>Sin registros en este grupo.</p>
@@ -523,6 +531,17 @@ html.tablet-terminal #preview-nav [data-panel="Interior"] .tablet-nav-detail{col
 </section>
 </div>
 </main>
+<dialog id="pending-exit-dialog" class="pending-exit-dialog" aria-labelledby="pending-exit-title" aria-describedby="pending-exit-details pending-exit-safety">
+<form method="dialog">
+<h2 id="pending-exit-title">Hay una entrada anterior sin salida</h2>
+<p id="pending-exit-details">Tu última entrada fue el <strong id="pending-exit-date"></strong>. Si saliste y olvidaste registrarlo, pulsa <strong>Olvidé registrar la salida</strong> para continuar con la entrada de hoy.</p>
+<p class="safety-reminder" id="pending-exit-safety">La seguridad es responsabilidad de todos. Registra siempre tu entrada y tu salida para que el recuento en caso de emergencia sea fiable.</p>
+<div class="pending-exit-actions">
+<button class="secondary" value="back" autofocus>Volver</button>
+<button value="continue">Olvidé registrar la salida</button>
+</div>
+</form>
+</dialog>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=50"></script>
+<script defer src="presencia.js?v=51"></script>
 </html>

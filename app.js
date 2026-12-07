@@ -1210,7 +1210,7 @@ window.addEventListener('message', async event => {
    const now = new Date().toISOString();
    const localDay = value => new Date(value).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'});
    if (entry && current) {
-    if (type !== 'Internos' || localDay(current.entry) === localDay(now)) throw new Error('Ya hay una entrada abierta.');
+    if (localDay(current.entry) === localDay(now)) throw new Error('Ya hay una entrada abierta.');
     if (correctPending !== current.entry) throw new Error('La entrada pendiente ha cambiado. Actualiza el registro.');
     current.correction = now;
    }

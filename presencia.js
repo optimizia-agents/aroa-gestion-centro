@@ -82,6 +82,7 @@ let activePanel;
 let historyType = 'Internos';
 let movementChoice = '';
 let tabletFormStep = 'person';
+let approvedPendingEntry = '';
 let pointer = null;
 let signed = false;
 let confirmationTimer;
@@ -323,7 +324,27 @@ element('tablet-back').addEventListener('click', () => {
   }
 });
 
-element('tablet-sign-next').addEventListener('click', () => {
+function findPendingEntry(type, name, company) {
+  const companyKey = value => uppercase(value).normalize('NFD').replace(/[^A-Z0-9]/g, '');
+  return readRecords().find(row => row.type === type && uppercase(row.name).trim() === uppercase(name).trim() &&
+    companyKey(row.company) === companyKey(company) && !row.exit && !row.correction && !row.annulledAt);
+}
+
+function confirmPendingExit(entry) {
+  const dialog = element('pending-exit-dialog');
+  if (dialog.open) return Promise.resolve(false);
+  const date = new Date(entry);
+  const day = date.toLocaleDateString('es-ES', {day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid'});
+  const time = date.toLocaleTimeString('es-ES', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Madrid'});
+  element('pending-exit-date').textContent = `${day} a las ${time}`;
+  dialog.returnValue = '';
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'continue'), {once: true});
+    dialog.showModal();
+  });
+}
+
+element('tablet-sign-next').addEventListener('click', async () => {
   const internal = activePanel === 'Internos';
   const value = element('person').value;
   const person = !addingPerson && value !== '' ? people[Number(value)] : null;
@@ -344,6 +365,16 @@ element('tablet-sign-next').addEventListener('click', () => {
     return;
   }
   element('person-message').textContent = '';
+  approvedPendingEntry = '';
+  const pending = movementChoice === 'entrada' && findPendingEntry(activePanel, name, company);
+  if (pending) {
+    if (dateOf(pending.entry) === dateOf(new Date())) {
+      element('person-message').textContent = `Ya tienes una entrada registrada hoy a las ${timeOf(pending.entry)}. Para registrar tu salida, vuelve y elige Salida.`;
+      return;
+    }
+    if (!await confirmPendingExit(pending.entry)) return;
+    approvedPendingEntry = pending.entry;
+  }
   element('tablet-sign-summary').textContent = `${movementChoice === 'entrada' ? 'Entrada' : 'Salida'} · ${name}${company ? ` · ${company}` : ''}`;
   element('tablet-sign-summary').hidden = false;
   tabletFormStep = 'signature';
@@ -465,6 +496,7 @@ for (const tab of document.querySelectorAll('[data-history]')) {
   });
 }
 element('history-search').addEventListener('input', render);
+element('history-missing-exit').addEventListener('change', render);
 
 function movementCell(timestamp, fallback) {
   if (!timestamp) return document.createTextNode(fallback);
@@ -505,13 +537,15 @@ function renderHistory(records) {
     ['Entrada', row => movementCell(row.entry, '—')],
     ['Firma de entrada', row => signatureCell(row.entrySignature, 'Firma de entrada de ' + row.name)],
     ['Salida', row => movementCell(row.exit, row.annulledAt ? 'Entrada anulada' :
-      row.correction ? 'Salida omitida · ' + dateOf(row.correction) + ' ' + timeOf(row.correction) :
+      row.correction ? 'Salida sin registrar' :
       'Salida pendiente')],
     ['Firma de salida', row => signatureCell(row.exitSignature, 'Firma de salida de ' + row.name)]
   ];
   const allEntries = records.filter(row => row.type === historyType).slice().reverse();
   const tokens = element('history-search').value.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().split(/\s+/).filter(Boolean);
+  const missingExitOnly = element('history-missing-exit').checked;
   const entries = allEntries.filter(row => {
+    if (missingExitOnly && (!row.correction || row.exit || row.annulledAt)) return false;
     const searchable = [row.name, row.company, row.identification, row.host, row.escort, row.badge, row.vehicle]
       .filter(Boolean).join(' ').toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return tokens.every(token => searchable.includes(token));
@@ -816,18 +850,19 @@ element('movement').addEventListener('submit', async event => {
     return;
   }
   const signature = canvas.toDataURL();
-  const records = readRecords();
-  const pending = records.filter(row => row.type === type && row.name.toLowerCase() === name.toLowerCase() && row.company.toLowerCase() === company.toLowerCase() &&
-    !row.exit && !row.correction && !row.annulledAt);
-  const current = pending[0];
-  const shouldCorrect = entry && current && internal && dateOf(current.entry) !== dateOf(new Date());
-  if (shouldCorrect && !confirm('Quedó una salida pendiente. Se anotará al confirmar tu entrada.')) return;
+  const current = entry && findPendingEntry(type, name, company);
+  if (current && dateOf(current.entry) === dateOf(new Date())) {
+    message.textContent = `Ya tienes una entrada registrada hoy a las ${timeOf(current.entry)}.`;
+    return;
+  }
   saving = true;
   const buttons = [...event.target.querySelectorAll('button[type="submit"],button[value]')];
   for (const button of buttons) button.disabled = true;
   try {
+    if (current && (!tabletTerminal || approvedPendingEntry !== current.entry) &&
+        !await confirmPendingExit(current.entry)) return;
     const savedAt = await requestPresence('save', {type, entry, name, company, identification, escort, badge, vehicle, host, leaflet, signature, isNew,
-      correctPending: shouldCorrect ? current.entry : ''});
+      correctPending: current ? current.entry : ''});
     clearEntryDetails();
     loadPeople();
     showConfirmation(entry, savedAt);

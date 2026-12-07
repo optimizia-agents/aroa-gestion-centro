@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#183b4e" />
-    <link rel="manifest" href="manifest.webmanifest?v=4" />
-    <script>window.TABLET_MODE = new URLSearchParams(location.search).get('tablet') === '1'; if (window.TABLET_MODE) { document.documentElement.classList.add('tablet-terminal'); const params = new URLSearchParams(location.search); if (params.get('release') !== 'tablet-refresh-20261207b') { params.set('release', 'tablet-refresh-20261207b'); location.replace(`${location.pathname}?${params.toString()}`); } }</script>
+    <link rel="manifest" href="manifest.webmanifest?v=5" />
+    <script>window.TABLET_MODE = new URLSearchParams(location.search).get('tablet') === '1'; if (window.TABLET_MODE) { document.documentElement.classList.add('tablet-terminal'); const params = new URLSearchParams(location.search); if (params.get('release') !== 'aviso-salida-20261207') { params.set('release', 'aviso-salida-20261207'); location.replace(`${location.pathname}?${params.toString()}`); } }</script>
     <title>Centro Fuenlabrada · Gestión</title>
     <script>if (window.TABLET_MODE) document.title = 'Registro de presencia · Fuenlabrada';</script>
 <link rel="stylesheet" href="styles.css?v=20261206-presence-history-2" />
@@ -421,7 +421,7 @@
         </section>
 
         <section id="presence-view" class="view">
-          <iframe id="presence-frame" title="Gestión de presencia" loading="lazy" data-source="presencia.html?v=65" style="width:100%;height:780px;border:0"></iframe>
+          <iframe id="presence-frame" title="Gestión de presencia" loading="lazy" data-source="presencia.html?v=66" style="width:100%;height:780px;border:0"></iframe>
         </section>
         <section id="applications-view" class="view">
           <div class="hero-row"><div><h2>Aplicaciones</h2><p>Enlaces de trabajo habituales para abrirlos rápidamente desde aquí.</p></div><button class="primary" data-new-application>＋ Nueva aplicación</button></div>
@@ -518,7 +518,7 @@
 <script>document.body.classList.add('auth-locked')</script>
 <div id="firebase-auth-fallback" class="auth-fallback" role="status" aria-live="polite"><div class="auth-fallback-card"><p class="eyebrow">ACCESO PRIVADO</p><h1>Entrar en Aroa Gestión</h1><p>La pantalla de acceso está tardando en cargar. Tus datos están protegidos y no se ha modificado nada.</p><p class="auth-fallback-status">Pulsa «Reintentar carga» para volver a preparar la aplicación.</p><button type="button" onclick="window.location.reload()">Reintentar carga</button></div></div>
 <script>if(!window.TABLET_MODE){const excel=document.createElement('script');excel.defer=true;excel.src='vendor-xlsx.full.min.js?v=20260918';document.head.append(excel)}</script>
-<script defer src="app.js?v=20261207-presence-directory-1"></script>
+<script defer src="app.js?v=20261207-presence-notice-1"></script>
 
 <style>
 .editor-grid [hidden]{display:none!important}
