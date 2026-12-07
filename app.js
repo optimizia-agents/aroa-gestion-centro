@@ -1208,9 +1208,7 @@ window.addEventListener('message', async event => {
    if (open.length > 1) throw new Error('Hay varias entradas abiertas para esta persona.');
    const current = open[0];
    const now = new Date().toISOString();
-   const localDay = value => new Date(value).toLocaleDateString('es-ES', {timeZone: 'Europe/Madrid'});
    if (entry && current) {
-    if (localDay(current.entry) === localDay(now)) throw new Error('Ya hay una entrada abierta.');
     if (correctPending !== current.entry) throw new Error('La entrada pendiente ha cambiado. Actualiza el registro.');
     current.correction = now;
    }

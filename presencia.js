@@ -368,10 +368,6 @@ element('tablet-sign-next').addEventListener('click', async () => {
   approvedPendingEntry = '';
   const pending = movementChoice === 'entrada' && findPendingEntry(activePanel, name, company);
   if (pending) {
-    if (dateOf(pending.entry) === dateOf(new Date())) {
-      element('person-message').textContent = `Ya tienes una entrada registrada hoy a las ${timeOf(pending.entry)}. Para registrar tu salida, vuelve y elige Salida.`;
-      return;
-    }
     if (!await confirmPendingExit(pending.entry)) return;
     approvedPendingEntry = pending.entry;
   }
@@ -851,10 +847,6 @@ element('movement').addEventListener('submit', async event => {
   }
   const signature = canvas.toDataURL();
   const current = entry && findPendingEntry(type, name, company);
-  if (current && dateOf(current.entry) === dateOf(new Date())) {
-    message.textContent = `Ya tienes una entrada registrada hoy a las ${timeOf(current.entry)}.`;
-    return;
-  }
   saving = true;
   const buttons = [...event.target.querySelectorAll('button[type="submit"],button[value]')];
   for (const button of buttons) button.disabled = true;

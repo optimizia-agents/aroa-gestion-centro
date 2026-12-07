@@ -4,7 +4,7 @@
   "short_name": "Registro",
   "description": "Registro de entradas y salidas del centro de Fuenlabrada",
   "lang": "es-ES",
-  "start_url": "./?tablet=1&release=aviso-salida-20261207",
+  "start_url": "./?tablet=1&release=aviso-salida-mismo-dia-20261207",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
