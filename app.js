@@ -1100,7 +1100,7 @@ window.addEventListener('message', async event => {
  const frame = document.getElementById('presence-frame');
  if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
  const {request, operation, movement} = event.data || {};
- if (!request || !['load', 'save'].includes(operation)) return;
+ if (!request || !['load', 'save', 'directory-save'].includes(operation)) return;
  const respond = data => event.source.postMessage({presenceReply: request, ...data}, location.origin);
  try {
   if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
@@ -1116,6 +1116,43 @@ window.addEventListener('message', async event => {
   const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
   const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'CARBUROS VIA AUGUSTA LOGISTICS, S.L.'];
   let savedAt;
+  if (operation === 'directory-save') {
+   if (window.TABLET_MODE) throw new Error('La gestión del personal se realiza desde la web de escritorio.');
+   const requestedCompany = uppercasePresenceValue(movement?.company);
+   const company = internalCompanies.find(item => companyKey(item) === companyKey(requestedCompany));
+   const requestedNames = Array.isArray(movement?.names) ? movement.names : [];
+   const names = [...new Set(requestedNames.map(uppercasePresenceValue).map(name => String(name || '').trim()).filter(Boolean))];
+   if (!company || !names.length || names.length > 50 || names.some(name => name.length > 100)) throw new Error('Revisa la empresa y los nombres (máximo 50 personas).');
+   const payload = structuredClone(doc.value);
+   const people = payload.providerContacts ||= {};
+   const contacts = people[INTERNAL_CONTACTS_KEY] ||= [];
+   let added = 0;
+   for (const name of names) {
+    let existing = contacts.find(person => key(person.name) === key(name) && companyKey(person.company || '') === companyKey(company));
+    if (!existing) {
+     contacts.push({id: crypto.randomUUID(), name, company, identification: '', role: '', phone: '', email: '', presenceInternal: true});
+     added++;
+    } else {
+     existing.name = name;
+     existing.company = company;
+     existing.presenceInternal = true;
+     if (!existing.identification) existing.identification = '';
+    }
+   }
+   payload.updated = new Date().toISOString();
+   payload.lastMutation = crypto.randomUUID();
+   doc = await writeDocument('appState', 'main', payload, doc.revision, false);
+   savedAt = payload.updated;
+   if (window.TABLET_MODE) { appRevision = doc.revision; appDocument = structuredClone(doc.value); tabletPresenceDocument = doc; }
+   else applyConfirmedDocument(doc);
+   respond({records: doc.value.presenceRecords || [], names: Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
+    (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
+     const internalCompany = internalCompanies.find(item => companyKey(item) === companyKey(contact.company || group));
+     const habitual = group === INTERNAL_CONTACTS_KEY && contact.presenceInternal === true && internalCompany;
+     return {name: contact.name, identification: contact.identification || '', company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group), type: habitual ? 'Internos' : 'Externos'};
+    })), providers, savedAt, directoryAdded: added, directorySaved: names.length});
+   return;
+  }
   if (operation === 'load') {
    const normalized = structuredClone(doc.value);
    const recordFields = ['name', 'company', 'identification', 'escort', 'badge', 'vehicle', 'host'];

@@ -33,7 +33,7 @@ function requestPresence(operation, movement) {
         name: uppercase(person.name), company: uppercase(person.company), identification: uppercase(person.identification)
       }));
       element('providers').replaceChildren(...event.data.providers.map(name => new Option(name, name)));
-      resolve(event.data.savedAt);
+      resolve(operation === 'directory-save' ? event.data : event.data.savedAt);
     };
     const timer = setTimeout(() => {
       removeEventListener('message', listener);
@@ -45,6 +45,29 @@ function requestPresence(operation, movement) {
 }
 
 const tabs = document.querySelectorAll('[data-panel]');
+element('directory-admin').hidden = !management || tabletTerminal;
+element('save-directory').addEventListener('click', async () => {
+  const button = element('save-directory');
+  const names = element('directory-names').value.split(/[\r\n]+/).map(name => uppercase(name.trim())).filter(Boolean);
+  const message = element('directory-message');
+  if (!names.length) { message.textContent = 'Escribe al menos un nombre.'; return; }
+  button.disabled = true;
+  button.textContent = 'Guardando…';
+  message.textContent = '';
+  try {
+    const result = await requestPresence('directory-save', {company: element('directory-company').value, names});
+    element('directory-names').value = '';
+    const added = Number(result.directoryAdded) || 0;
+    const total = Number(result.directorySaved) || names.length;
+    message.textContent = added === total ? `${added} persona${added === 1 ? '' : 's'} añadida${added === 1 ? '' : 's'} al personal habitual. No se ha registrado ninguna entrada.` : `${added} persona${added === 1 ? '' : 's'} nueva${added === 1 ? '' : 's'} añadida${added === 1 ? '' : 's'}; ${total - added} ya estaban en el directorio. No se ha registrado ninguna entrada.`;
+    loadPeople({preserveForm: true});
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Guardar en personal habitual';
+  }
+});
 const canvas = element('signature');
 const ink = canvas.getContext('2d');
 const historyPanel = element('history-panel');

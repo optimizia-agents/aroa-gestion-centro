@@ -12,6 +12,7 @@ header{display:flex;align-items:center;gap:14px;margin:0;padding:4px 2px}
 h1{font-size:clamp(1.35rem,2vw,1.85rem);line-height:1.2;letter-spacing:-.025em;margin:0;color:#163d4b}
 header p{margin:5px 0 0;color:#60777e;font-size:.94rem}
 nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:0;padding:6px;border:1px solid #d5e4e0;border-radius:14px;background:#e4efec}
+.directory-admin{padding:12px 16px;border:1px solid #d5e4e0;border-radius:13px;background:#fff}.directory-admin summary{color:#245665;font-weight:750;cursor:pointer}.directory-admin p{margin:8px 0;color:#60777e;font-size:.88rem}.directory-admin-form{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(260px,1.4fr) auto;align-items:end;gap:10px}.directory-admin-form label{margin:0}.directory-admin-form textarea{width:100%;min-height:72px;padding:9px 12px;border:1px solid #d6e3df;border-radius:10px;font:inherit;resize:vertical}.directory-admin output{grid-column:1/-1}.directory-admin[hidden]{display:none!important}html.tablet-terminal .directory-admin{display:none!important}@media(max-width:700px){.directory-admin-form{grid-template-columns:1fr}.directory-admin-form button{width:100%}}
 button,input,select{font:inherit;border:1px solid #c8d9d5;border-radius:9px;padding:9px 12px}
 button{color:white;background:#225869;cursor:pointer;min-height:44px;font-weight:700;transition:background .16s ease,border-color .16s ease,transform .16s ease}
 button:hover{background:#1b4e5e}
@@ -398,6 +399,15 @@ html.tablet-terminal #presence-sync{margin:10px 0 0}
 <button type="button" data-panel="Interior">Personas en el interior</button>
 <button type="button" data-panel="Historial">Historial</button>
 </nav>
+<details class="directory-admin" id="directory-admin" hidden>
+<summary>Gestionar personal habitual</summary>
+<p>Añade personas al listado interno sin registrar una entrada. El DNI se solicitará cuando registren su primera entrada o salida.</p>
+<div class="directory-admin-form">
+<label for="directory-company">Empresa<select id="directory-company"><option value="S.E. DE CARBUROS METALICOS S.A.">S.E. DE CARBUROS METALICOS S.A.</option><option value="CARLOS RAMOS VALLINA">CARLOS RAMOS VALLINA</option><option value="Carburos Via Augusta Logistics, S.L.">Carburos Via Augusta Logistics, S.L.</option></select></label>
+<label for="directory-names">Nombres (uno por línea)<textarea id="directory-names" placeholder="NOMBRE APELLIDO&#10;NOMBRE APELLIDO"></textarea></label>
+<button type="button" id="save-directory">Guardar en personal habitual</button>
+</div><output id="directory-message" aria-live="polite"></output>
+</details>
 <button id="tablet-back" class="secondary" type="button" hidden>← Cambiar tipo de persona</button>
 <div id="terminal" hidden>
 <div id="step-heading">
@@ -487,5 +497,5 @@ html.tablet-terminal #presence-sync{margin:10px 0 0}
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=45"></script>
+<script defer src="presencia.js?v=46"></script>
 </html>
