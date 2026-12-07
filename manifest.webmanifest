@@ -4,7 +4,7 @@
   "short_name": "Registro",
   "description": "Registro de entradas y salidas del centro de Fuenlabrada",
   "lang": "es-ES",
-  "start_url": "./?tablet=1&release=6b751ed",
+  "start_url": "./?tablet=1&release=tablet-refresh-20261207b",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
