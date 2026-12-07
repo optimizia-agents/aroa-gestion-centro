@@ -390,6 +390,11 @@ html.tablet-terminal #present li .evac-details{display:block;margin-top:2px;colo
 html.tablet-terminal #present li button{display:none!important}
 html.tablet-terminal #present li:only-child{color:#60777e}
 html.tablet-terminal #presence-sync{margin:10px 0 0}
+/* Allow horizontal touch gestures inside the external-person search carousel. */
+html.tablet-terminal main{touch-action:pan-x pan-y}
+html.tablet-terminal #person-panel[data-person-type="external"] #search-results{display:flex;flex-wrap:nowrap;gap:10px;width:100%;max-width:100%;max-height:none;margin:4px 0 8px;padding:2px 2px 10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9bbeb5 transparent}
+html.tablet-terminal #person-panel[data-person-type="external"] #search-results li{flex:0 0 clamp(240px,42vw,380px);max-width:78vw;padding:0;scroll-snap-align:start}
+html.tablet-terminal #person-panel[data-person-type="external"] #search-results button{min-height:56px;white-space:normal;overflow-wrap:anywhere;text-align:left}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
@@ -497,5 +502,5 @@ html.tablet-terminal #presence-sync{margin:10px 0 0}
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=46"></script>
+<script defer src="presencia.js?v=47"></script>
 </html>

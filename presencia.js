@@ -59,7 +59,11 @@ element('save-directory').addEventListener('click', async () => {
     element('directory-names').value = '';
     const added = Number(result.directoryAdded) || 0;
     const total = Number(result.directorySaved) || names.length;
-    message.textContent = added === total ? `${added} persona${added === 1 ? '' : 's'} añadida${added === 1 ? '' : 's'} al personal habitual. No se ha registrado ninguna entrada.` : `${added} persona${added === 1 ? '' : 's'} nueva${added === 1 ? '' : 's'} añadida${added === 1 ? '' : 's'}; ${total - added} ya estaban en el directorio. No se ha registrado ninguna entrada.`;
+    message.textContent = added === 0
+      ? `Las ${total} personas ya estaban en el directorio.`
+      : added === total
+        ? `${added} persona${added === 1 ? '' : 's'} añadida${added === 1 ? '' : 's'} al directorio.`
+        : `${added} nueva${added === 1 ? '' : 's'} añadida${added === 1 ? '' : 's'}; ${total - added} ya estaba${total - added === 1 ? '' : 'n'} en el directorio.`;
     loadPeople({preserveForm: true});
   } catch (error) {
     message.textContent = error.message;
@@ -567,6 +571,9 @@ function showSearchResults(tokens, options) {
     : movementChoice === 'entrada'
       ? 'No hay coincidencias. Cambia la búsqueda o pulsa Dar de alta.'
       : 'No hay coincidencias entre las personas que constan dentro.';
+  if (tabletTerminal && activePanel === 'Externos' && options.length > 1) {
+    feedback.textContent += ' Desliza lateralmente para ver más resultados.';
+  }
   results.replaceChildren(...options.map(option => {
     const item = document.createElement('li');
     const button = document.createElement('button');
