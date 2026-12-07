@@ -36,6 +36,12 @@ input,select{width:100%;min-width:0;background:#fff;color:inherit;min-height:40p
 #person-panel .panel-title{display:block;min-height:1.35em;margin:0 0 14px;padding:3px 0 12px;line-height:1.35;overflow:visible}
 #new-name-label[hidden]{display:none!important}
 #external-company-label{grid-column:1/-1}
+.company-picker{position:relative}
+.company-options[hidden]{display:none!important}
+.company-options:not([hidden]){position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;display:grid;max-height:min(42vh,280px);overflow-y:auto;overscroll-behavior:contain;padding:5px;border:1px solid #c8d9d5;border-radius:12px;background:#fff;box-shadow:0 12px 28px rgba(19,54,62,.2)}
+.company-options button{width:100%;min-height:44px;padding:9px 12px;text-align:left;white-space:normal;background:#fff;border:0;border-radius:8px;color:#173b48}
+.company-options button:hover,.company-options button:focus-visible{background:#edf7f3;outline:2px solid #4b9b8c;outline-offset:-2px}
+.company-options .company-empty{padding:10px 12px;color:#60777e;font-size:.9rem}
 .visit-details{margin-top:8px}.visit-details-heading{display:flex;align-items:center;gap:8px;margin:3px 0 7px;color:#527078;font-size:.82rem;font-weight:750}.visit-details-heading span{font-size:.76rem;font-weight:500;color:#81969a}
 .visit-grid{display:grid;gap:0 8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 canvas{display:block;width:100%;height:clamp(88px,15vw,150px);touch-action:none;border:1px solid #aebfbd;border-radius:8px;background:#f9fbfb}
@@ -391,13 +397,22 @@ html.tablet-terminal #present li button{display:none!important}
 html.tablet-terminal #present li:only-child{color:#60777e}
 html.tablet-terminal #presence-sync{margin:10px 0 0}
 /* Allow horizontal touch gestures inside the external-person search carousel. */
+/* Tablet home identity and location. */
+.tablet-presence-title,.tablet-address{display:none}
+html.tablet-terminal .presence-hero{text-align:center}
+html.tablet-terminal .presence-hero>div{width:100%}
+html.tablet-terminal .presence-hero .eyebrow{display:none}
+html.tablet-terminal .desktop-presence-title{display:none}
+html.tablet-terminal .tablet-presence-title{display:inline}
+html.tablet-terminal .tablet-address{display:block;margin:7px 0 0;color:#527078;font-size:clamp(.95rem,1.5vw,1.15rem);font-weight:650;letter-spacing:.01em}
+.company-picker{width:100%}
 html.tablet-terminal main{touch-action:pan-x pan-y}
 html.tablet-terminal #person-panel[data-person-type="external"] #search-results{display:flex;flex-wrap:nowrap;gap:10px;width:100%;max-width:100%;max-height:none;margin:4px 0 8px;padding:2px 2px 10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;touch-action:pan-x;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#9bbeb5 transparent}
 html.tablet-terminal #person-panel[data-person-type="external"] #search-results li{flex:0 0 clamp(240px,42vw,380px);max-width:78vw;padding:0;scroll-snap-align:start}
 html.tablet-terminal #person-panel[data-person-type="external"] #search-results button{min-height:56px;white-space:normal;overflow-wrap:anywhere;text-align:left}
 </style>
 <main>
-<header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1>Registro de presencia</h1><p>Entradas, salidas y firmas del personal y las visitas.</p></div></header>
+<header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1><span class="desktop-presence-title">Registro de presencia</span><span class="tablet-presence-title">SALES CENTER FUENLABRADA</span></h1><p>Entradas, salidas y firmas del personal y las visitas.</p><p class="tablet-address">Miguel Servet 15, Nave 1, 28946 Fuenlabrada</p></div></header>
 <nav id="preview-nav" aria-label="Registro de presencia" hidden>
 <button type="button" data-panel="Internos">Internos</button>
 <button type="button" data-panel="Externos">Externos</button>
@@ -442,7 +457,7 @@ html.tablet-terminal #person-panel[data-person-type="external"] #search-results 
 <div id="visit-details" class="visit-details">
 <div class="visit-details-heading">Datos de esta visita <span>algunos son opcionales</span></div>
 <div class="visit-grid">
-<label id="external-company-label" hidden><span>Empresa <span id="external-company-star" class="required-star" hidden>*</span></span> <input id="company" list="providers" maxlength="100"><datalist id="providers"></datalist></label>
+<label id="external-company-label" hidden><span>Empresa <span id="external-company-star" class="required-star" hidden>*</span></span><div class="company-picker"><input id="company" maxlength="100" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="company-options" aria-expanded="false"><div id="company-options" class="company-options" role="listbox" aria-label="Empresas existentes" hidden></div></div></label>
 <label id="escort-label" hidden><span>Acompañante <span class="optional-label">(opcional)</span></span> <input id="escort" maxlength="100"></label>
 <label id="badge-label" hidden><span>Distintivo <span class="optional-label">(opcional)</span></span> <input id="badge" maxlength="40"></label>
 <label id="vehicle-label" hidden><span>Matrícula del vehículo <span class="optional-label">(opcional)</span></span> <input id="vehicle" maxlength="20"></label>
@@ -502,5 +517,5 @@ html.tablet-terminal #person-panel[data-person-type="external"] #search-results 
 </div>
 </main>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=47"></script>
+<script defer src="presencia.js?v=48"></script>
 </html>

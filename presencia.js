@@ -11,6 +11,7 @@ const tabletTerminal = new URLSearchParams(location.search).get('terminal') === 
 if (tabletTerminal) document.documentElement.classList.add('tablet-terminal');
 let sharedRecords = [];
 let directoryNames = [];
+let availableProviders = [];
 let saving = false;
 let refreshInProgress = false;
 let lastSync = null;
@@ -32,7 +33,9 @@ function requestPresence(operation, movement) {
       directoryNames = event.data.names.map(person => ({...person,
         name: uppercase(person.name), company: uppercase(person.company), identification: uppercase(person.identification)
       }));
-      element('providers').replaceChildren(...event.data.providers.map(name => new Option(name, name)));
+      availableProviders = [...new Set((event.data.providers || []).map(name => uppercase(name.trim())).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'es', {sensitivity: 'base'}));
+      renderCompanyOptions();
       resolve(operation === 'directory-save' ? event.data : event.data.savedAt);
     };
     const timer = setTimeout(() => {
@@ -110,6 +113,72 @@ for (const id of ['person-search', 'new-name', 'identification', 'company', 'esc
     }
   });
 }
+
+const companyInput = element('company');
+const companyOptions = element('company-options');
+function normalizedCompany(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-ES').trim();
+}
+function closeCompanyOptions() {
+  companyOptions.hidden = true;
+  companyInput.setAttribute('aria-expanded', 'false');
+  companyInput.removeAttribute('aria-activedescendant');
+}
+function chooseCompany(name) {
+  companyInput.value = name;
+  closeCompanyOptions();
+}
+function renderCompanyOptions() {
+  if (!companyInput || !companyOptions || element('external-company-label').hidden) return;
+  const query = normalizedCompany(companyInput.value);
+  const matches = availableProviders.filter(name => !query || normalizedCompany(name).includes(query)).slice(0, 40);
+  companyOptions.replaceChildren();
+  if (!matches.length) {
+    const empty = document.createElement('div');
+    empty.className = 'company-empty';
+    empty.textContent = query ? 'No hay coincidencias. Puedes escribir una empresa nueva.' : 'No hay empresas guardadas.';
+    companyOptions.append(empty);
+  } else {
+    for (const [index, name] of matches.entries()) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.id = `company-option-${index}`;
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.textContent = name;
+      option.addEventListener('pointerdown', event => event.preventDefault());
+      option.addEventListener('click', () => chooseCompany(name));
+      companyOptions.append(option);
+    }
+  }
+  companyOptions.hidden = false;
+  companyInput.setAttribute('aria-expanded', 'true');
+}
+companyInput.addEventListener('focus', renderCompanyOptions);
+companyInput.addEventListener('input', renderCompanyOptions);
+companyInput.addEventListener('keydown', event => {
+  const options = [...companyOptions.querySelectorAll('[role="option"]')];
+  if (event.key === 'ArrowDown' && !companyOptions.hidden && options.length) {
+    event.preventDefault();
+    options[0].focus();
+  } else if (event.key === 'Escape') {
+    closeCompanyOptions();
+  }
+});
+companyOptions.addEventListener('keydown', event => {
+  const options = [...companyOptions.querySelectorAll('[role="option"]')];
+  const current = options.indexOf(document.activeElement);
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault();
+    options[Math.max(0, Math.min(options.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+  } else if (event.key === 'Escape') {
+    closeCompanyOptions();
+    companyInput.focus({preventScroll: true});
+  } else if (event.key === 'Tab') closeCompanyOptions();
+});
+companyInput.addEventListener('blur', () => setTimeout(() => {
+  if (!companyOptions.contains(document.activeElement)) closeCompanyOptions();
+}, 0));
 
 function renderSyncStatus(stale) {
   const status = element('presence-sync');
