@@ -99,18 +99,13 @@ async function refreshPresence() {
     await requestPresence('load');
     if (JSON.stringify([sharedRecords, directoryNames]) !== previous) {
       if (['Interior', 'Historial'].includes(activePanel)) render();
-      else if (!hasEntryDraft()) loadPeople({preserveForm: true});
+      else loadPeople({preserveForm: true});
     }
   } catch {
     renderSyncStatus(true);
   } finally {
     refreshInProgress = false;
   }
-}
-
-function hasEntryDraft() {
-  return signed || ['new-name', 'identification', 'company', 'escort', 'badge', 'vehicle', 'host']
-    .some(id => Boolean(element(id).value.trim())) || Boolean(element('leaflet').value);
 }
 
 function showEntryTypes(show) {
@@ -225,9 +220,8 @@ element('tablet-sign-next').addEventListener('click', () => {
   const value = element('person').value;
   const person = !addingPerson && value !== '' ? people[Number(value)] : null;
   const name = addingPerson ? uppercase(element('new-name').value.trim()) : person?.name || '';
-  const company = addingPerson
-    ? uppercase(element(internal ? 'internal-company' : 'company').value.trim())
-    : person?.company || uppercase(element(internal ? 'internal-company' : 'company').value.trim());
+  const selectedCompany = uppercase(element(internal ? 'internal-company' : 'company').value.trim());
+  const company = selectedCompany || person?.company || '';
   const identification = uppercase(element('identification').value.trim() || person?.identification || '');
   if (!name || (movementChoice === 'entrada' && !company)) {
     element('person-message').textContent = !name
@@ -566,14 +560,14 @@ function updatePersonFields() {
   const selectedPerson = !newPerson && element('person').value !== '' ? people[Number(element('person').value)] : null;
   const personReady = newPerson || Boolean(selectedPerson);
   const missingExistingIdentification = Boolean(selectedPerson && !selectedPerson.identification);
-  const needsIdentification = newPerson || missingExistingIdentification;
+  const needsIdentification = newPerson || missingExistingIdentification || Boolean(element('identification').value);
   const missingExistingCompany = Boolean(selectedPerson && !selectedPerson.company);
   const needsInternalCompany = activePanel === 'Internos' && movementChoice === 'entrada' &&
     (newPerson || missingExistingCompany);
   const internalCompanyFilter = activePanel === 'Internos' && movementChoice === 'entrada' &&
     !newPerson && !selectedPerson;
   const needsExternalCompany = activePanel === 'Externos' && movementChoice === 'entrada' &&
-    (newPerson || missingExistingCompany);
+    (newPerson || missingExistingCompany || Boolean(element('company').value));
 
   element('entry-action').hidden = movementChoice !== 'entrada' || !personReady;
   element('exit-action').hidden = movementChoice !== 'salida' || !personReady;
@@ -612,7 +606,7 @@ function updatePersonFields() {
     element('search-feedback').hidden = true;
     element('search-results').hidden = true;
   }
-  element('new-person').hidden = !(newPerson || missingExistingIdentification);
+  element('new-person').hidden = !(newPerson || needsIdentification);
   element('exit-action').disabled = !element('person').value;
 }
 
@@ -665,9 +659,8 @@ element('movement').addEventListener('submit', async event => {
   const isNew = addingPerson;
   const person = value === '' || isNew ? null : people[Number(value)];
   const name = isNew ? uppercase(element('new-name').value.trim()) : person?.name;
-  const company = isNew
-    ? uppercase(element(internal ? 'internal-company' : 'company').value.trim())
-    : person?.company || uppercase(element(internal ? 'internal-company' : 'company').value.trim());
+  const selectedCompany = uppercase(element(internal ? 'internal-company' : 'company').value.trim());
+  const company = selectedCompany || person?.company || '';
   const identification = uppercase(element('identification').value.trim() || person?.identification || '');
   const escort = internal ? uppercase(element('escort').value.trim()) : '';
   const badge = internal ? uppercase(element('badge').value.trim()) : '';
