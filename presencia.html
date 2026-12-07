@@ -233,7 +233,7 @@ html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero h1{font-si
 html.tablet-terminal main:has(#terminal:not([hidden])) .presence-hero p{margin-top:3px;font-size:clamp(.9rem,1.3vw,1.05rem)}
 html.tablet-terminal main:has(#movement[data-step="person"]:not([hidden])){grid-template-rows:auto auto minmax(0,1fr);align-content:stretch}
 html.tablet-terminal #terminal:has(#movement[data-step="person"]:not([hidden])){height:100%}
-html.tablet-terminal #movement[data-step="person"]{flex:1;height:100%;min-height:0;align-content:space-between;gap:clamp(8px,1.2vh,14px)}
+html.tablet-terminal #movement[data-step="person"]{flex:1;height:100%;min-height:0;align-content:start;gap:clamp(8px,1.2vh,14px)}
 html.tablet-terminal #movement[data-step="person"] #person-panel{width:100%;padding:clamp(12px,1.5vw,20px);border-radius:22px;box-shadow:0 12px 30px rgba(29,76,79,.07)}
 html.tablet-terminal #person-panel .panel-title{padding:0 0 10px;font-size:clamp(1.2rem,2vw,1.5rem)}
 html.tablet-terminal #visit-details{padding:clamp(12px,1.7vw,20px);border:1px solid #e1ece7;border-radius:14px;background:#f8fbf9}
@@ -341,7 +341,7 @@ html.tablet-terminal #person-panel[data-person-type="external"] #person-search-l
 <section id="person-panel" aria-labelledby="person-title">
 <h2 id="person-title" class="panel-title">Personal habitual</h2>
 <label id="internal-company-label"><span><span id="internal-company-caption">Filtrar por empresa</span> <span id="internal-company-star" class="required-star" hidden>*</span></span> <select id="internal-company"><option value="">Todas las empresas internas</option><option>S.E. DE CARBUROS METALICOS S.A.</option><option>CARLOS RAMOS VALLINA</option><option>Carburos Via Augusta Logistics, S.L.</option></select></label>
-<label id="person-search-label">Buscar por nombre, apellido o empresa<input id="person-search" type="search" autocomplete="off"></label>
+<label id="person-search-label">Buscar por nombre, apellido o empresa<input id="person-search" type="search" autocomplete="off" placeholder="Escribe un nombre o empresa"></label>
 <div id="search-feedback" role="status" hidden></div>
 <ul id="search-results" aria-label="Coincidencias de búsqueda" hidden></ul>
 <div class="person-choice">
