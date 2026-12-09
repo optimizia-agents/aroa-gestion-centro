@@ -424,6 +424,58 @@ html.tablet-terminal #preview-nav [data-panel="Interior"] .tablet-nav-detail{col
 .pending-exit-dialog .safety-reminder{padding:12px 15px;border-radius:10px;background:#fff5da;color:#634307;border-left:4px solid #c38821}
 .pending-exit-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
 .pending-exit-actions button{min-height:48px}
+/* Desktop presence workspace */
+html:not(.tablet-terminal){
+  --presence-ink:#123b49;
+  --presence-line:#d8e6e5;
+  background:#f3f7f7;
+}
+html:not(.tablet-terminal) body{padding:0;background:#f3f7f7}
+html:not(.tablet-terminal) main{gap:16px;padding:clamp(12px,2vw,28px)}
+html:not(.tablet-terminal) .presence-hero{
+  padding:clamp(24px,4vw,48px);
+  border:0;
+  background:linear-gradient(115deg,#113645,#175563 75%,#237269);
+  box-shadow:0 12px 26px #123b4925;
+}
+html:not(.tablet-terminal) .presence-hero::after{border-color:#ffffff12;width:330px;height:330px;right:-60px;top:-145px}
+html:not(.tablet-terminal) .presence-hero .eyebrow{color:#c3e9de}
+html:not(.tablet-terminal) .presence-hero h1{color:#fff;font-size:clamp(1.9rem,3.8vw,3rem)}
+html:not(.tablet-terminal) .presence-hero p{color:#e0efef;margin-top:8px}
+html:not(.tablet-terminal) #preview-nav{gap:10px;padding:0;border:0;background:none;box-shadow:none}
+html:not(.tablet-terminal) #preview-nav button{
+  display:grid;align-content:center;justify-content:stretch;gap:4px;
+  min-height:84px;padding:12px 15px;text-align:left;background:#fff;
+  color:var(--presence-ink);border:1px solid var(--presence-line);border-radius:13px;
+}
+html:not(.tablet-terminal) #preview-nav button::before{content:none}
+html:not(.tablet-terminal) #preview-nav .tablet-nav-icon{display:none}
+html:not(.tablet-terminal) #preview-nav .tablet-nav-title{display:block;font-size:1rem}
+html:not(.tablet-terminal) #preview-nav .tablet-nav-detail{display:block;color:#506970;font-size:.8rem;font-weight:500;line-height:1.35}
+html:not(.tablet-terminal) #preview-nav button:hover{border-color:#649d99}
+html:not(.tablet-terminal) #preview-nav button[aria-pressed="true"]{
+  border-color:#287c73;background:#e1f3ed;box-shadow:inset 0 -3px #287c73;
+}
+html:not(.tablet-terminal) #directory-admin:not([open]){background:transparent;box-shadow:none}
+html:not(.tablet-terminal) #management section{padding:clamp(16px,2.2vw,28px)}
+html:not(.tablet-terminal) .presence-heading h2{color:var(--presence-ink);font-size:clamp(1.3rem,2vw,1.7rem)}
+html:not(.tablet-terminal) #present-count{color:#26786b;font-variant-numeric:tabular-nums}
+html:not(.tablet-terminal) #present{padding:0}
+html:not(.tablet-terminal) #present li{flex-wrap:wrap}
+html:not(.tablet-terminal) #history-panel .movement-choice{width:min(100%,360px)}
+html:not(.tablet-terminal) .history-tools label:has(#history-missing-exit){
+  display:inline-flex;align-items:center;gap:8px;margin:0;padding:8px 12px;
+  border:1px solid var(--presence-line);border-radius:10px;background:#fff;
+}
+html:not(.tablet-terminal) #history-missing-exit{width:17px;min-height:17px;margin:0;accent-color:#287c73}
+html:not(.tablet-terminal) .history-scroll th{color:#31555e;background:#e9f2f2;font-size:.73rem}
+html:not(.tablet-terminal) .history-scroll td{font-size:.87rem}
+@media(max-width:720px){
+  html:not(.tablet-terminal) #preview-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  html:not(.tablet-terminal) button{transition:none}
+}
 </style>
 <main>
 <header class="presence-hero"><div><span class="eyebrow">CONTROL DEL CENTRO · FUENLABRADA</span><h1><span class="desktop-presence-title">Registro de presencia</span><span class="tablet-presence-title">SALES CENTER FUENLABRADA</span></h1><p>Entradas, salidas y firmas del personal y las visitas.</p><p class="tablet-address">Miguel Servet 15, Nave 1, 28946 Fuenlabrada</p></div></header>
@@ -431,7 +483,7 @@ html.tablet-terminal #preview-nav [data-panel="Interior"] .tablet-nav-detail{col
 <button type="button" data-panel="Internos"><span class="tablet-nav-icon" aria-hidden="true">👥</span><span class="tablet-nav-title">Internos</span><span class="tablet-nav-detail">Personal habitual del centro</span></button>
 <button type="button" data-panel="Externos"><span class="tablet-nav-icon" aria-hidden="true">🤝</span><span class="tablet-nav-title">Externos</span><span class="tablet-nav-detail">Visitas y empresas contratistas</span></button>
 <button type="button" data-panel="Interior"><span class="tablet-nav-icon" aria-hidden="true">🧭</span><span class="tablet-nav-title">Personas en el interior</span><span class="tablet-nav-detail">Recuento actual para evacuación</span></button>
-<button type="button" data-panel="Historial">Historial</button>
+<button type="button" data-panel="Historial"><span class="tablet-nav-title">Historial</span><span class="tablet-nav-detail">Consultar movimientos y firmas</span></button>
 </nav>
 <details class="directory-admin" id="directory-admin" hidden>
 <summary>Gestionar personal habitual</summary>
