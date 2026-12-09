@@ -880,7 +880,7 @@ element('export').addEventListener('click', () => {
   })) {
     const date = dateOf(row.entry);
     const start = timeOf(row.entry);
-    const end = timeOf(row.exit);
+    const end = timeOf(row.exit) || (row.correction ? 'Salida sin registrar' : 'Salida pendiente');
     const internal = row.type === 'Internos';
     const table = internal ? internals : externals;
     const signatures = images[internal ? 0 : 1];
@@ -896,7 +896,7 @@ element('export').addEventListener('click', () => {
   for (const [index, rows] of [internals, externals].entries()) {
     const sheet = XLSX.utils.aoa_to_sheet(rows);
     sheet['!rows'] = [];
-    sheet['!cols'] = rows[0].map(header => ({wch: header === 'Firma' ? 21 : Math.max(header.length + 3, 14)}));
+    sheet['!cols'] = rows[0].map(header => ({wch: ['Firma', 'Hora salida'].includes(header) ? 21 : Math.max(header.length + 3, 14)}));
     for (const image of images[index]) sheet['!rows'][image.row] = {hpt: 33};
     XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.01 Registro Recepción' : '1316.02 Control de accesos');
   }
