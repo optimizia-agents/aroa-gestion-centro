@@ -3,6 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Registro de presencia · Fuenlabrada</title>
+<script>if (window.parent !== window) document.documentElement.classList.add("presence-embedded");</script>
 <style>
 :root{color-scheme:light;font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#173b48;background:#eef4f3}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -432,16 +433,8 @@ html:not(.tablet-terminal){
 }
 html:not(.tablet-terminal) body{padding:0;background:#f3f7f7}
 html:not(.tablet-terminal) main{gap:16px;padding:clamp(12px,2vw,28px)}
-html:not(.tablet-terminal) .presence-hero{
-  padding:clamp(24px,4vw,48px);
-  border:0;
-  background:linear-gradient(115deg,#113645,#175563 75%,#237269);
-  box-shadow:0 12px 26px #123b4925;
-}
-html:not(.tablet-terminal) .presence-hero::after{border-color:#ffffff12;width:330px;height:330px;right:-60px;top:-145px}
-html:not(.tablet-terminal) .presence-hero .eyebrow{color:#c3e9de}
-html:not(.tablet-terminal) .presence-hero h1{color:#fff;font-size:clamp(1.9rem,3.8vw,3rem)}
-html:not(.tablet-terminal) .presence-hero p{color:#e0efef;margin-top:8px}
+html.presence-embedded:not(.tablet-terminal) .presence-hero{display:none}
+html.presence-embedded:not(.tablet-terminal) main{padding:0}
 html:not(.tablet-terminal) #preview-nav{gap:10px;padding:0;border:0;background:none;box-shadow:none}
 html:not(.tablet-terminal) #preview-nav button{
   display:grid;align-content:center;justify-content:stretch;gap:4px;
