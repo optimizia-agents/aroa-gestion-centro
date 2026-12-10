@@ -174,6 +174,14 @@ let remoteKurroLists={};
 let providerContactsByName={};
 let providerDirectory=[];
 const INTERNAL_CONTACTS_KEY="Interno";
+const PRESENCE_INTERNAL_COMPANIES = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'CARBUROS VIA AUGUSTA LOGISTICS, S.L.'];
+function presenceCompanyKey(value) {
+ return String(value || '').trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+}
+function presenceInternalCompany(value) {
+ return PRESENCE_INTERNAL_COMPANIES.find(company => presenceCompanyKey(company) === presenceCompanyKey(value));
+}
+
 let providerContactEditingId="";
 let providerModalContactEditingId="";
 let providerEditorReturnSelectId="";
@@ -901,6 +909,23 @@ function trainingData() {
  return {people, procedures};
 }
 
+function trainingInternalOptions(people) {
+ const contacts = appDocument.providerContacts?.[INTERNAL_CONTACTS_KEY] || [];
+ const unique = new Map();
+ const normalizeName = name => name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+ for (const contact of contacts) {
+  const company = presenceInternalCompany(contact.company);
+  if (!company || contact.presenceInternal !== true || !contact.name?.trim()) continue;
+  const name = contact.name.trim();
+  const key = JSON.stringify([normalizeName(name), company]);
+  const existing = people.find(person => person.internalKey === key ||
+   (contact.id && person.internalContactId === contact.id) ||
+   (!person.internalKey && normalizeName(person.name) === normalizeName(name)));
+  if (!existing) unique.set(key, {key, contactId: contact.id, name, company});
+ }
+ return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+}
+
 function trainingProcedureIncluded(procedure, settings) {
  return settings[procedure.id] ?? (procedure.status === 'Implementado');
 }
@@ -958,8 +983,15 @@ function openTrainingEditor(mode, personId, procedureId) {
   fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>
    <label>Estado<select name="state">${Object.entries(TRAINING_STATES).map(([key, label]) => `<option value="${key}" ${key === record?.state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
    <label>Fecha de realización<input type="date" name="date" value="${htmlEscape(record?.date || '')}"></label>`;
+ } else if (!person) {
+  $('training-editor-title').textContent = 'Añadir persona';
+  const options = trainingInternalOptions(people);
+  fields.innerHTML = `<label class="editor-wide">Personal interno de Registro de presencia
+   <select name="internal" required><option value="">${options.length ? 'Selecciona una persona' : 'No hay internos disponibles para añadir'}</option>
+   ${options.map(row => `<option value="${htmlEscape(row.key)}">${htmlEscape(row.name)} · ${htmlEscape(row.company)}</option>`).join('')}</select></label>
+   ${options.length ? '' : '<p class="editor-wide">Si falta alguien, dale de alta como interno en Registro de presencia. Las personas archivadas se recuperan desde la matriz.</p>'}`;
  } else {
-  $('training-editor-title').textContent = person ? 'Editar persona' : 'Añadir persona';
+  $('training-editor-title').textContent = 'Editar persona';
   fields.innerHTML = `<label class="editor-wide">Nombre y apellidos<input type="text" name="name" required maxlength="120" value="${htmlEscape(person?.name || '')}"></label>
    ${person ? `<label class="editor-wide training-check"><input type="checkbox" name="archived" ${person.archived ? 'checked' : ''}> Archivar de la matriz</label>` : ''}`;
  }
@@ -1004,6 +1036,14 @@ async function saveTrainingEditor(event) {
   const date = fields.get('date');
   if (state === 'pending' && !date) delete person.records[procedureId];
   else person.records[procedureId] = {state, date};
+ } else if (!personId) {
+  const internal = trainingInternalOptions(training.people).find(row => row.key === fields.get('internal'));
+  if (!internal) {
+   feedback.textContent = 'Selecciona una persona interna disponible.';
+   return;
+  }
+  training.people.push({id: crypto.randomUUID(), internalKey: internal.key,
+   internalContactId: internal.contactId || '', name: internal.name, archived: false, records: {}});
  } else {
   const name = fields.get('name').trim();
   if (!name) {
@@ -1011,8 +1051,7 @@ async function saveTrainingEditor(event) {
    return;
   }
   const person = training.people.find(row => row.id === personId);
-  if (person) Object.assign(person, {name, archived: fields.has('archived')});
-  else training.people.push({id: crypto.randomUUID(), name, archived: false, records: {}});
+  Object.assign(person, {name, archived: fields.has('archived')});
  }
  const payload = structuredClone(appDocument);
  payload.training = training;
@@ -1274,13 +1313,12 @@ window.addEventListener('message', async event => {
   const providers = purchaseProviderOptions();
   const uppercasePresenceValue = value => typeof value === 'string' ? value.toLocaleUpperCase('es-ES') : value;
   const key = value => String(value || '').trim().toLocaleLowerCase('es');
-  const companyKey = value => key(value).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-  const internalCompanies = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'CARBUROS VIA AUGUSTA LOGISTICS, S.L.'];
+  const companyKey = presenceCompanyKey;
   let savedAt;
   if (operation === 'directory-save') {
    if (window.TABLET_MODE) throw new Error('La gestión del personal se realiza desde la web de escritorio.');
    const requestedCompany = uppercasePresenceValue(movement?.company);
-   const company = internalCompanies.find(item => companyKey(item) === companyKey(requestedCompany));
+   const company = presenceInternalCompany(requestedCompany);
    const requestedNames = Array.isArray(movement?.names) ? movement.names : [];
    const names = [...new Set(requestedNames.map(uppercasePresenceValue).map(name => String(name || '').trim()).filter(Boolean))];
    if (!company || !names.length || names.length > 50 || names.some(name => name.length > 100)) throw new Error('Revisa la empresa y los nombres (máximo 50 personas).');
@@ -1308,7 +1346,7 @@ window.addEventListener('message', async event => {
    else applyConfirmedDocument(doc);
    respond({records: doc.value.presenceRecords || [], names: Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
     (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
-     const internalCompany = internalCompanies.find(item => companyKey(item) === companyKey(contact.company || group));
+     const internalCompany = presenceInternalCompany(contact.company || group);
      const habitual = group === INTERNAL_CONTACTS_KEY && contact.presenceInternal === true && internalCompany;
      return {name: contact.name, identification: contact.identification || '', company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group), type: habitual ? 'Internos' : 'Externos'};
     })), providers, savedAt, directoryAdded: added, directorySaved: names.length});
@@ -1356,7 +1394,7 @@ window.addEventListener('message', async event => {
        typeof vehicle !== 'string' || vehicle.length > 20 || typeof host !== 'string' || host.length > 100 ||
        !['', 'Sí', 'No'].includes(leaflet) ||
        ((entry || type === 'Internos') && !company.trim()) ||
-       (type === 'Internos' && !internalCompanies.includes(company)) ||
+       (type === 'Internos' && !PRESENCE_INTERNAL_COMPANIES.includes(company)) ||
        ((typeof signature !== 'string' || signature.length > 60000 ||
        !/^data:image\/png;base64,[a-z0-9+/]+=*$/i.test(signature)))) {
     throw new Error('Revisa los datos del registro y la firma.');
@@ -1420,8 +1458,7 @@ window.addEventListener('message', async event => {
   }
   const names = Object.entries(doc.value.providerContacts || {}).flatMap(([group, entries]) =>
    (Array.isArray(entries) ? entries : []).filter(contact => contact.name).map(contact => {
-    const internalCompany = internalCompanies.find(company => companyKey(company) === companyKey(
-     contact.company || group));
+    const internalCompany = presenceInternalCompany(contact.company || group);
     const habitual = group === INTERNAL_CONTACTS_KEY && contact.presenceInternal === true && internalCompany;
     return {name: contact.name, identification: contact.identification || '',
      company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group),
