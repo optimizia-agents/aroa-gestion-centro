@@ -957,6 +957,19 @@ function trainingEvidenceUrl(value) {
  }
 }
 
+const TRAINING_STUDENT_ORDER = new Map(
+ ['AROA', 'ANTONIO', 'RAUL', 'ALVARO', 'CARLOS', 'JORGE', 'RICHAR'].map((name, index) => [name, index])
+);
+
+function compareTrainingStudents(first, second) {
+ const rank = ({name}) => {
+  const givenName = name.trim().split(/\s+/, 1)[0].toLocaleUpperCase('es')
+   .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  return TRAINING_STUDENT_ORDER.get(givenName) ?? TRAINING_STUDENT_ORDER.size;
+ };
+ return rank(first) - rank(second) || first.name.localeCompare(second.name, 'es');
+}
+
 function renderTraining() {
  const grid = $('training-grid');
  if (!grid) return;
@@ -965,7 +978,7 @@ function renderTraining() {
  const query = $('training-search').value.trim().toLocaleLowerCase('es');
  const showArchived = $('training-show-inactive').checked;
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
-  .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  .sort(compareTrainingStudents);
  $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
  const heading = rows.map(person => `<th scope="col"><button class="edit-btn training-person" type="button" data-training-person="${htmlEscape(person.id)}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>`).join('');
  const body = columns.map(procedure => {
