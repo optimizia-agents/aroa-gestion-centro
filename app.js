@@ -934,7 +934,7 @@ function trainingData() {
   const index = people.findIndex(person => person.internalKey === key ||
    (contact.id && person.internalContactId === contact.id) ||
    (!person.internalKey && normalizeName(person.name) === normalizeName(name)));
-  const identity = {internalKey: key, internalContactId: contact.id || ''};
+  const identity = {internalKey: key, internalContactId: contact.id || '', company};
   if (index >= 0) people[index] = {...people[index], ...identity};
   else people.push({id: `internal:${contact.id || key}`, ...identity, name, archived: false, records: {}});
  }
@@ -980,7 +980,7 @@ function renderTraining() {
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
   .sort(compareTrainingStudents);
  $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
- const heading = rows.map(person => `<th scope="col"><button class="edit-btn training-person" type="button" data-training-person="${htmlEscape(person.id)}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>`).join('');
+ const heading = rows.map(person => `<th scope="col"><button class="edit-btn training-person" type="button" data-training-person="${htmlEscape(person.id)}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.company ? `<small class="training-company">${htmlEscape(person.company)}</small>` : ''}${person.archived ? '<small>Archivada</small>' : ''}</th>`).join('');
  const body = columns.map(procedure => {
   const metadata = [procedure.number, procedure.version && `Rev. ${procedure.version}`].filter(Boolean).join(' · ');
   const document = /^https:\/\//i.test(procedure.url || '')
