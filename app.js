@@ -999,11 +999,18 @@ function compareTrainingStudents(first, second) {
  return rank(first) - rank(second) || first.name.localeCompare(second.name, 'es');
 }
 
+function compareProcedureCodes(first, second) {
+ const a = String(first.number || '').trim();
+ const b = String(second.number || '').trim();
+ if (!a || !b) return Number(!a) - Number(!b);
+ return a.localeCompare(b, 'es', {sensitivity: 'base', numeric: true});
+}
+
 function renderTraining() {
  const grid = $('training-grid');
  if (!grid) return;
  const {people} = trainingData();
- const allProcedures = proceduresByName();
+ const allProcedures = proceduresByName().sort(compareProcedureCodes);
  const columns = allProcedures.filter(row => row.showInTraining !== false);
  $('training-procedure-list').innerHTML = allProcedures.map(row => {
   const hidden = row.showInTraining === false;
