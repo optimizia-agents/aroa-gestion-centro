@@ -483,3 +483,8 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-phase-fields legend { color: #225663; font-weight: 700; }
 
 .procedure-training-note { display: block; margin-top: 4px; color: #536870; }
+
+.training-expiry-alerts { margin: 0 16px 12px; padding: 8px 12px; border: 1px solid #e8c271; border-radius: 8px; background: #fff3d8; color: #633d00; font-weight: 700; }
+.training-table .training-expiry { white-space: normal; font-size: 11px; font-weight: 750; }
+.training-table .training-expiry.expired { color: #8b2723; }
+.training-table .training-expiry.soon { color: #784b00; }

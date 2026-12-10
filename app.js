@@ -1,10 +1,13 @@
+const madridDateFormat = new Intl.DateTimeFormat('es-ES', {
+ timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit'
+});
 let appRevision=null, appDocument={}, editorBusy=false, directoryImportBusy=false;
 const TRAINING_PHASES = {
  theory: {label: 'Formación teórica', short: 'Teoría', states: {
-  pending: 'Pendiente', formacion: 'Formación', completed: 'Realizada', na: 'No aplica'
+  pending: 'Pendiente', completed: 'Realizada', na: 'No aplica'
  }},
  qualification: {label: 'Capacitación', short: 'Capacitación', states: {
-  pending: 'Pendiente', practicas: 'Prácticas', apto: 'Apto', notApt: 'No apto', na: 'No aplica'
+  pending: 'Sin registrar', apto: 'Apto', practicas: 'Prácticas', formacion: 'Formación'
  }}
 };
 let trainingEditor = null;
@@ -909,16 +912,39 @@ function bringModalToFront(modal){if(!modal)return;document.querySelectorAll('.m
 function openProviderEditor(key='',returnSelectId=''){const row=providerDirectoryRows().find(item=>providerDirectoryKey(item.name)===key)||{};providerEditorKey=key;providerEditorReturnSelectId=returnSelectId||'';$('provider-edit-name').value=row.name||'';$('provider-edit-supplier').value=row.supplierNumber||'';$('provider-edit-description').value=row.description||'';$('provider-editor-title').textContent=key?'Editar proveedor':'Nuevo proveedor';providerEditorMessage('');toggleProviderModalContactForm(false);renderProviderModalContacts();const modal=$('provider-editor');modal.classList.add('open');modal.setAttribute('aria-hidden','false');bringModalToFront(modal);$('provider-edit-name').focus()}
 function closeProviderEditor(){const modal=$('provider-editor');if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');modal.style.zIndex='';providerEditorKey='';providerEditorReturnSelectId=''}
 async function saveProviderEditor(){const name=canonicalProvider($('provider-edit-name').value),oldRow=providerDirectoryRows().find(row=>providerEditorKey&&providerDirectoryKey(row.name)===providerEditorKey),oldName=oldRow?.name||'',oldKey=providerDirectoryKey(oldName),oldGroup=canonicalProvider(oldName),newGroup=canonicalProvider(name);if(!name){showSyncToast('Escribe el nombre del proveedor');return}if(!firebaseUser||!appRevision){showSyncToast('Actualiza los datos de Firebase antes de guardar');return}const nextDirectory=providerDirectoryRows().filter(row=>!providerEditorKey||providerDirectoryKey(row.name)!==oldKey);nextDirectory.push({name,supplierNumber:$('provider-edit-supplier').value.trim(),description:$('provider-edit-description').value.trim()});const payload=structuredClone(appDocument);payload.providerDirectory=nextDirectory;payload.center=(centerRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.improvements=(improvementRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.lists=mergedKurroLists();payload.lists.provider=[...new Set([...(payload.lists.provider||[]).map(value=>canonicalProvider(value)===oldGroup?newGroup:canonicalProvider(value)),newGroup].filter(Boolean))];payload.providerContacts=structuredClone(providerContactsByName);if(oldGroup&&newGroup&&oldGroup!==newGroup&&payload.providerContacts[oldGroup]){payload.providerContacts[newGroup]=[...(payload.providerContacts[newGroup]||[]),...payload.providerContacts[oldGroup].filter(oldContact=>!(payload.providerContacts[newGroup]||[]).some(newContact=>[newContact.name,newContact.phone,newContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')===[oldContact.name,oldContact.phone,oldContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')))];delete payload.providerContacts[oldGroup]}payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);const returnSelectId=providerEditorReturnSelectId;closeProviderEditor();if(returnSelectId){refreshKurroPeopleOptions();refreshImprovementProviderOptions();const select=$(returnSelectId);if(select)select.value=newGroup}showSyncToast('Proveedor guardado')}catch(error){showSyncToast(error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar y vuelve a intentarlo.':'No se ha podido guardar el proveedor')}}
+const TRAINING_PREVIOUS_QUALIFICATION = {notApt: 'No apto', na: 'No aplica'};
+const TRAINING_EXPIRY_WARNING_DAYS = 30;
+
 function trainingPhase(record, phase) {
  const current = record?.[phase];
  const legacy = record?.state;
- const practical = legacy === 'practicas' || legacy === 'apto';
+ const practical = ['formacion', 'practicas', 'apto', 'notApt'].includes(legacy);
  const useLegacyDate = phase === (practical ? 'qualification' : 'theory');
- const state = current?.state || (legacy === 'na' ? 'na' : useLegacyDate ? legacy : 'pending');
- return {
-  state: Object.hasOwn(TRAINING_PHASES[phase].states, state) ? state : 'pending',
-  date: current?.date ?? (useLegacyDate ? record?.date || '' : '')
- };
+ let state = current?.state || (legacy === 'na' ? 'na' : useLegacyDate ? legacy : 'pending');
+ let date = current?.date ?? (useLegacyDate ? record?.date || '' : '');
+ if (phase === 'qualification' && (!state || state === 'pending') && record?.theory?.state === 'formacion') {
+  state = 'formacion';
+  date ||= record.theory.date || '';
+ }
+ if (!Object.hasOwn(TRAINING_PHASES[phase].states, state) &&
+     !(phase === 'qualification' && Object.hasOwn(TRAINING_PREVIOUS_QUALIFICATION, state))) state = 'pending';
+ return {state, date};
+}
+
+function trainingDateLabel(value) {
+ return value.split('-').reverse().join('/');
+}
+
+function trainingExpiry(date, today) {
+ if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+ const start = new Date(`${date}T00:00:00Z`);
+ if (!Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== date) return null;
+ const year = start.getUTCFullYear() + 5;
+ const month = start.getUTCMonth();
+ const monthEnd = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+ const expires = new Date(Date.UTC(year, month, Math.min(start.getUTCDate(), monthEnd)));
+ const days = (expires - new Date(`${today}T00:00:00Z`)) / 86400000;
+ return {date: expires.toISOString().slice(0, 10), days};
 }
 
 function trainingData() {
@@ -979,6 +1005,8 @@ function renderTraining() {
  const showArchived = $('training-show-inactive').checked;
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
   .sort(compareTrainingStudents);
+ const today = madridDateKey(new Date());
+ let expired = 0, expiring = 0;
  $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
  const heading = rows.map(person => `<th scope="col"><button class="edit-btn training-person" type="button" data-training-person="${htmlEscape(person.id)}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.company ? `<small class="training-company">${htmlEscape(person.company)}</small>` : ''}${person.archived ? '<small>Archivada</small>' : ''}</th>`).join('');
  const body = columns.map(procedure => {
@@ -992,13 +1020,33 @@ function renderTraining() {
    const evidence = trainingEvidenceUrl(record?.evidenceUrl);
    const statuses = Object.entries(TRAINING_PHASES).map(([key, phase]) => {
     const {state, date} = trainingPhase(record, key);
-    const formatted = date ? date.split('-').reverse().join('/') : '';
-    return `<span class="training-phase"><span>${phase.short}</span><span class="training-state ${state}">${phase.states[state]}</span>${formatted ? `<small>${htmlEscape(formatted)}</small>` : ''}</span>`;
+    const formatted = date ? trainingDateLabel(date) : '';
+    const completed = state === 'completed' || state === 'apto';
+    const expiry = completed ? trainingExpiry(date, today) : null;
+    const label = phase.states[state] || TRAINING_PREVIOUS_QUALIFICATION[state];
+    let expiryLabel = '';
+    if (expiry) {
+     const when = trainingDateLabel(expiry.date);
+     if (expiry.days < 0) {
+      expired++;
+      expiryLabel = `<small class="training-expiry expired">Caducó ${when}</small>`;
+     } else if (expiry.days <= TRAINING_EXPIRY_WARNING_DAYS) {
+      expiring++;
+      expiryLabel = `<small class="training-expiry soon">${expiry.days === 0 ? 'Caduca hoy' : `Caduca ${when}`}</small>`;
+     } else expiryLabel = `<small>Vence ${when}</small>`;
+    } else if (completed) expiryLabel = '<small>Falta fecha de realización</small>';
+    return `<span class="training-phase"><span>${phase.short}</span><span class="training-state ${state}">${label}</span>${formatted ? `<small>${htmlEscape(formatted)}</small>` : ''}${expiryLabel}</span>`;
    }).join('');
    return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" title="${htmlEscape(person.name + ' · ' + procedure.name)}">${statuses}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
   }).join('');
   return `<tr><th scope="row">${htmlEscape(procedure.name)}${metadata ? `<small>${htmlEscape(metadata)}</small>` : ''}${document}</th>${cells || '<td>Sin alumnos visibles</td>'}</tr>`;
  }).join('');
+ const alerts = $('training-expiry-alerts');
+ alerts.hidden = !expired && !expiring;
+ alerts.textContent = [
+  expired ? `${expired} ${expired === 1 ? 'registro caducado' : 'registros caducados'}` : '',
+  expiring ? `${expiring} ${expiring === 1 ? 'registro vence' : 'registros vencen'} hoy o en los próximos ${TRAINING_EXPIRY_WARNING_DAYS} días` : ''
+ ].filter(Boolean).join(' · ');
  const empty = '<tr><td class="empty" colspan="' + (Math.max(1, rows.length) + 1) + '">Activa «Mostrar en la matriz» en al menos un procedimiento.</td></tr>';
  const peopleHeading = people.length ? 'Sin coincidencias' : 'Sin personal interno registrado';
  grid.innerHTML = `<table class="training-table" style="--training-columns:${Math.max(1, rows.length)}">
@@ -1021,11 +1069,14 @@ function openTrainingEditor(mode, personId, procedureId) {
   $('training-editor-title').textContent = person.name;
   const phaseFields = Object.entries(TRAINING_PHASES).map(([key, phase]) => {
    const {state, date} = trainingPhase(record, key);
+   const choices = {...phase.states};
+   if (!Object.hasOwn(choices, state)) choices[state] = TRAINING_PREVIOUS_QUALIFICATION[state];
+   const expiry = trainingExpiry(date, madridDateKey(new Date()));
    return `<fieldset class="editor-wide training-phase-fields"><legend>${phase.label}</legend>
-    <label>Estado<select name="${key}State">${Object.entries(phase.states).map(([value, label]) => `<option value="${value}" ${value === state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-    <label>Fecha<input type="date" name="${key}Date" value="${htmlEscape(date)}"></label></fieldset>`;
+    <label>Estado<select name="${key}State">${Object.entries(choices).map(([value, label]) => `<option value="${value}" ${value === state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    <label>Fecha de realización<input type="date" name="${key}Date" value="${htmlEscape(date)}"></label>${expiry && (state === 'completed' || state === 'apto') ? `<small>Caduca el ${trainingDateLabel(expiry.date)}</small>` : ''}</fieldset>`;
   }).join('');
-  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>${phaseFields}
+  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}<br><small>La teoría realizada y la capacitación apta caducan cinco años después de su fecha de realización.</small></p>${phaseFields}
    <label class="editor-wide">Enlace al documento firmado
     <input type="url" name="evidenceUrl" value="${htmlEscape(record?.evidenceUrl || '')}" placeholder="https://…sharepoint.com/…" aria-describedby="training-evidence-help">
    </label>
@@ -1325,21 +1376,18 @@ window.addEventListener('beforeunload',event=>{
 
 async function deletePendingEditor(){if(editorBusy)return;if(pendingEditorIndex>=0&&confirm('¿Quieres eliminar este seguimiento? Esta acción no se puede deshacer.'))return commitEditor('pending',pendingEditorIndex,null,'pending-editor',closePendingEditor,true)}
 
-const presenceCleanupDate = new Intl.DateTimeFormat('es-ES', {
- timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit'
-});
-function presenceDateKey(timestamp) {
+function madridDateKey(timestamp) {
  const date = new Date(timestamp);
  if (!timestamp || !Number.isFinite(date.getTime())) return '';
- const parts = Object.fromEntries(presenceCleanupDate.formatToParts(date).map(({type, value}) => [type, value]));
+ const parts = Object.fromEntries(madridDateFormat.formatToParts(date).map(({type, value}) => [type, value]));
  return `${parts.year}-${parts.month}-${parts.day}`;
 }
 function validPresenceCleanupDate(value) {
  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-  presenceDateKey(`${value}T12:00:00Z`) === value;
+  madridDateKey(`${value}T12:00:00Z`) === value;
 }
 function presenceCleanupMatches(row, start, end) {
- const day = presenceDateKey(row.entry);
+ const day = madridDateKey(row.entry);
  return !row.annulledAt && Boolean(row.exit || row.correction) && day >= start && day <= end;
 }
 
