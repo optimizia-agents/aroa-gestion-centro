@@ -450,6 +450,7 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-table thead th { position: sticky; top: 0; z-index: 2; background: #edf4f6; }
 .training-table th:first-child { width: var(--training-procedure-width); text-align: left; }
 .training-table tr > th:first-child { position: sticky; left: 0; z-index: 1; background: #f5fafb; }
+.training-table tbody th[scope="row"] { color: #173442; font-weight: 750; }
 .training-table thead tr > th:first-child { z-index: 3; background: #edf4f6; }
 .training-table .training-person { width: 100%; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 620px) {
