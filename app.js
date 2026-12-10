@@ -926,6 +926,12 @@ function trainingInternalOptions(people) {
  return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 }
 
+function trainingProceduresByName() {
+ return [...procedureRows].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es', {
+  sensitivity: 'base', numeric: true
+ }));
+}
+
 function trainingProcedureIncluded(procedure, settings) {
  return settings[procedure.id] ?? (procedure.status === 'Implementado');
 }
@@ -934,7 +940,7 @@ function renderTraining() {
  const grid = $('training-grid');
  if (!grid) return;
  const {people, procedures} = trainingData();
- const columns = procedureRows.filter(row => trainingProcedureIncluded(row, procedures));
+ const columns = trainingProceduresByName().filter(row => trainingProcedureIncluded(row, procedures));
  const query = $('training-search').value.trim().toLocaleLowerCase('es');
  const showArchived = $('training-show-inactive').checked;
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
@@ -976,7 +982,7 @@ function openTrainingEditor(mode, personId, procedureId) {
  $('training-feedback').textContent = '';
  if (mode === 'procedures') {
   $('training-editor-title').textContent = 'Elegir procedimientos';
-  fields.innerHTML = `<div class="editor-wide training-procedure-options">${procedureRows.map(row => `<label class="training-check"><input type="checkbox" name="procedure" value="${htmlEscape(row.id)}" ${trainingProcedureIncluded(row, procedures) ? 'checked' : ''}><span>${htmlEscape([row.number, row.name, row.status].filter(Boolean).join(' · '))}</span></label>`).join('') || '<p>Añade primero un documento en la pestaña Procedimientos.</p>'}</div>`;
+  fields.innerHTML = `<div class="editor-wide training-procedure-options">${trainingProceduresByName().map(row => `<label class="training-check"><input type="checkbox" name="procedure" value="${htmlEscape(row.id)}" ${trainingProcedureIncluded(row, procedures) ? 'checked' : ''}><span>${htmlEscape([row.number, row.name, row.status].filter(Boolean).join(' · '))}</span></label>`).join('') || '<p>Añade primero un documento en la pestaña Procedimientos.</p>'}</div>`;
  } else if (mode === 'record') {
   const record = person.records?.[procedureId];
   $('training-editor-title').textContent = person.name;
