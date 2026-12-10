@@ -1,3 +1,13 @@
+let appRevision=null, appDocument={}, editorBusy=false, directoryImportBusy=false;
+const TRAINING_PHASES = {
+ theory: {label: 'Formación teórica', short: 'Teoría', states: {
+  pending: 'Pendiente', formacion: 'En curso', completed: 'Realizada', na: 'No aplica'
+ }},
+ qualification: {label: 'Capacitación', short: 'Capacitación', states: {
+  pending: 'Pendiente', practicas: 'Prácticas', apto: 'Apto', notApt: 'No apto', na: 'No aplica'
+ }}
+};
+let trainingEditor = null;
 const PRESENTATION_KEY = '8f31c';
 const DEMO_MODE = new URLSearchParams(window.location.search).get('p') === PRESENTATION_KEY;
 const centerRows = [];
@@ -899,10 +909,17 @@ function bringModalToFront(modal){if(!modal)return;document.querySelectorAll('.m
 function openProviderEditor(key='',returnSelectId=''){const row=providerDirectoryRows().find(item=>providerDirectoryKey(item.name)===key)||{};providerEditorKey=key;providerEditorReturnSelectId=returnSelectId||'';$('provider-edit-name').value=row.name||'';$('provider-edit-supplier').value=row.supplierNumber||'';$('provider-edit-description').value=row.description||'';$('provider-editor-title').textContent=key?'Editar proveedor':'Nuevo proveedor';providerEditorMessage('');toggleProviderModalContactForm(false);renderProviderModalContacts();const modal=$('provider-editor');modal.classList.add('open');modal.setAttribute('aria-hidden','false');bringModalToFront(modal);$('provider-edit-name').focus()}
 function closeProviderEditor(){const modal=$('provider-editor');if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');modal.style.zIndex='';providerEditorKey='';providerEditorReturnSelectId=''}
 async function saveProviderEditor(){const name=canonicalProvider($('provider-edit-name').value),oldRow=providerDirectoryRows().find(row=>providerEditorKey&&providerDirectoryKey(row.name)===providerEditorKey),oldName=oldRow?.name||'',oldKey=providerDirectoryKey(oldName),oldGroup=canonicalProvider(oldName),newGroup=canonicalProvider(name);if(!name){showSyncToast('Escribe el nombre del proveedor');return}if(!firebaseUser||!appRevision){showSyncToast('Actualiza los datos de Firebase antes de guardar');return}const nextDirectory=providerDirectoryRows().filter(row=>!providerEditorKey||providerDirectoryKey(row.name)!==oldKey);nextDirectory.push({name,supplierNumber:$('provider-edit-supplier').value.trim(),description:$('provider-edit-description').value.trim()});const payload=structuredClone(appDocument);payload.providerDirectory=nextDirectory;payload.center=(centerRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.improvements=(improvementRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.lists=mergedKurroLists();payload.lists.provider=[...new Set([...(payload.lists.provider||[]).map(value=>canonicalProvider(value)===oldGroup?newGroup:canonicalProvider(value)),newGroup].filter(Boolean))];payload.providerContacts=structuredClone(providerContactsByName);if(oldGroup&&newGroup&&oldGroup!==newGroup&&payload.providerContacts[oldGroup]){payload.providerContacts[newGroup]=[...(payload.providerContacts[newGroup]||[]),...payload.providerContacts[oldGroup].filter(oldContact=>!(payload.providerContacts[newGroup]||[]).some(newContact=>[newContact.name,newContact.phone,newContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')===[oldContact.name,oldContact.phone,oldContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')))];delete payload.providerContacts[oldGroup]}payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);const returnSelectId=providerEditorReturnSelectId;closeProviderEditor();if(returnSelectId){refreshKurroPeopleOptions();refreshImprovementProviderOptions();const select=$(returnSelectId);if(select)select.value=newGroup}showSyncToast('Proveedor guardado')}catch(error){showSyncToast(error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar y vuelve a intentarlo.':'No se ha podido guardar el proveedor')}}
-const TRAINING_STATES = {
- pending: 'Pendiente', formacion: 'Formación', practicas: 'Prácticas', apto: 'Apto', na: 'No aplica'
-};
-let trainingEditor = null;
+function trainingPhase(record, phase) {
+ const current = record?.[phase];
+ const legacy = record?.state;
+ const practical = legacy === 'practicas' || legacy === 'apto';
+ const useLegacyDate = phase === (practical ? 'qualification' : 'theory');
+ const state = current?.state || (legacy === 'na' ? 'na' : useLegacyDate ? legacy : 'pending');
+ return {
+  state: Object.hasOwn(TRAINING_PHASES[phase].states, state) ? state : 'pending',
+  date: current?.date ?? (useLegacyDate ? record?.date || '' : '')
+ };
+}
 
 function trainingData() {
  const saved = appDocument.training || {};
@@ -959,10 +976,13 @@ function renderTraining() {
   const cells = rows.map(person => {
    const personId = htmlEscape(person.id);
    const record = person.records?.[procedure.id];
-   const state = Object.hasOwn(TRAINING_STATES, record?.state) ? record.state : 'pending';
-   const date = record?.date ? record.date.split('-').reverse().join('/') : '';
    const evidence = trainingEvidenceUrl(record?.evidenceUrl);
-   return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" aria-label="${htmlEscape([person.name, procedure.name, TRAINING_STATES[state], date].filter(Boolean).join(' · '))}"><span class="training-state ${state}">${TRAINING_STATES[state]}</span>${date ? `<small>${htmlEscape(date)}</small>` : ''}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
+   const statuses = Object.entries(TRAINING_PHASES).map(([key, phase]) => {
+    const {state, date} = trainingPhase(record, key);
+    const formatted = date ? date.split('-').reverse().join('/') : '';
+    return `<span class="training-phase"><span>${phase.short}</span><span class="training-state ${state}">${phase.states[state]}</span>${formatted ? `<small>${htmlEscape(formatted)}</small>` : ''}</span>`;
+   }).join('');
+   return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" title="${htmlEscape(person.name + ' · ' + procedure.name)}">${statuses}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
   }).join('');
   return `<tr><th scope="row">${htmlEscape(procedure.name)}${metadata ? `<small>${htmlEscape(metadata)}</small>` : ''}${document}</th>${cells || '<td>Sin alumnos visibles</td>'}</tr>`;
  }).join('');
@@ -986,9 +1006,13 @@ function openTrainingEditor(mode, personId, procedureId) {
  if (mode === 'record') {
   const record = person.records?.[procedureId];
   $('training-editor-title').textContent = person.name;
-  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>
-   <label>Estado<select name="state">${Object.entries(TRAINING_STATES).map(([key, label]) => `<option value="${key}" ${key === record?.state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-   <label>Fecha de realización<input type="date" name="date" value="${htmlEscape(record?.date || '')}"></label>
+  const phaseFields = Object.entries(TRAINING_PHASES).map(([key, phase]) => {
+   const {state, date} = trainingPhase(record, key);
+   return `<fieldset class="editor-wide training-phase-fields"><legend>${phase.label}</legend>
+    <label>Estado<select name="${key}State">${Object.entries(phase.states).map(([value, label]) => `<option value="${value}" ${value === state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+    <label>Fecha<input type="date" name="${key}Date" value="${htmlEscape(date)}"></label></fieldset>`;
+  }).join('');
+  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>${phaseFields}
    <label class="editor-wide">Enlace al documento firmado
     <input type="url" name="evidenceUrl" value="${htmlEscape(record?.evidenceUrl || '')}" placeholder="https://…sharepoint.com/…" aria-describedby="training-evidence-help">
    </label>
@@ -1029,16 +1053,17 @@ async function saveTrainingEditor(event) {
  if (mode === 'record') {
   const person = training.people.find(row => row.id === personId);
   person.records ??= {};
-  const state = fields.get('state');
-  const date = fields.get('date');
+  const phases = Object.fromEntries(Object.keys(TRAINING_PHASES).map(key => [
+   key, {state: fields.get(`${key}State`), date: fields.get(`${key}Date`)}
+  ]));
   const rawEvidence = String(fields.get('evidenceUrl') || '').trim();
   const evidenceUrl = trainingEvidenceUrl(rawEvidence);
   if (rawEvidence && !evidenceUrl) {
    feedback.textContent = 'Introduce un enlace HTTPS válido al documento en SharePoint.';
    return;
   }
-  if (state === 'pending' && !date && !evidenceUrl) delete person.records[procedureId];
-  else person.records[procedureId] = {state, date, ...(evidenceUrl ? {evidenceUrl} : {})};
+  if (!evidenceUrl && Object.values(phases).every(phase => phase.state === 'pending' && !phase.date)) delete person.records[procedureId];
+  else person.records[procedureId] = {...phases, ...(evidenceUrl ? {evidenceUrl} : {})};
  } else {
   const name = fields.get('name').trim();
   if (!name) {
@@ -1105,7 +1130,6 @@ async function deleteProcedureEditor(){if(procedureEditorIndex<0||!confirm('¿Qu
 document.querySelector('[data-new-procedure]')?.addEventListener('click',()=>openProcedureEditor());document.querySelectorAll('[data-close-procedure]').forEach(button=>button.addEventListener('click',closeProcedureEditor));$('save-procedure-editor')?.addEventListener('click',saveProcedureEditor);$('delete-procedure-editor')?.addEventListener('click',deleteProcedureEditor);$('procedure-search')?.addEventListener('input',renderProcedures);$('procedure-status-filter')?.addEventListener('change',renderProcedures);$('procedure-clear-search')?.addEventListener('click',()=>{$('procedure-search').value='';$('procedure-status-filter').value='all';renderProcedures()});
 
 // Confirmed application state and conditional writes. Drafts remain in forms.
-let appRevision=null, appDocument={}, editorBusy=false, directoryImportBusy=false;
 let uncertainSave=null,uncertainIntent=null;
 function fireFields(value){return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,fsEncode(v)]))}
 function documentURL(collection,id){return `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/${collection}/${id}`}

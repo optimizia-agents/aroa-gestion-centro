@@ -469,3 +469,10 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-check, .editor-grid label.training-check { display: flex; align-items: flex-start; gap: 8px; }
 .training-check input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 1px 0 0; flex: none; }
 .training-procedure-options { max-height: 42vh; overflow-y: auto; display: grid; gap: 12px; padding: 4px; }
+
+.training-phase { display: grid; justify-items: start; gap: 2px; font-size: 11px; }
+.training-phase + .training-phase { margin-top: 4px; }
+.training-state.completed { background: #dcf4e4; color: #1b643c; }
+.training-state.notApt { background: #fce8e7; color: #8b2723; }
+.training-phase-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; min-width: 0; border: 1px solid #d9e7e3; border-radius: 8px; }
+.training-phase-fields legend { color: #225663; font-weight: 700; }
