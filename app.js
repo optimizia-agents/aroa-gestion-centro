@@ -174,7 +174,7 @@ let remoteKurroLists={};
 let providerContactsByName={};
 let providerDirectory=[];
 const INTERNAL_CONTACTS_KEY="Interno";
-const PRESENCE_INTERNAL_COMPANIES = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'CARBUROS VIA AUGUSTA LOGISTICS, S.L.'];
+const PRESENCE_INTERNAL_COMPANIES = ['S.E. DE CARBUROS METALICOS S.A.', 'CARLOS RAMOS VALLINA', 'CARBUROS VIA AUGUSTA LOGISTICS, S.L.', 'TRANSPORTES ALCALA'];
 function presenceCompanyKey(value) {
  return String(value || '').trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 }
