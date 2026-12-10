@@ -36,7 +36,7 @@ function requestPresence(operation, movement) {
       availableProviders = [...new Set((event.data.providers || []).map(name => uppercase(name.trim())).filter(Boolean))]
         .sort((a, b) => a.localeCompare(b, 'es', {sensitivity: 'base'}));
       renderCompanyOptions();
-      resolve(operation === 'directory-save' ? event.data : event.data.savedAt);
+      resolve(['directory-save', 'export-snapshot', 'cleanup'].includes(operation) ? {...event.data, records: sharedRecords} : event.data.savedAt);
     };
     const timer = setTimeout(() => {
       removeEventListener('message', listener);
@@ -867,9 +867,63 @@ element('movement').addEventListener('submit', async event => {
 
 });
 
-element('export').addEventListener('click', () => {
-  if (!management) return;
-  const records = readRecords();
+const cleanupDialog = element('presence-cleanup');
+const cleanupForm = element('presence-cleanup-form');
+let cleanupRevision = '';
+let cleanupBusy = false;
+element('presence-cleanup-cancel').addEventListener('click', () => cleanupDialog.close());
+cleanupDialog.addEventListener('cancel', event => { if (cleanupBusy) event.preventDefault(); });
+cleanupForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  if (cleanupBusy || !cleanupRevision) return;
+  const start = element('presence-cleanup-start').value;
+  const end = element('presence-cleanup-end').value;
+  const feedback = element('presence-cleanup-feedback');
+  if (start > end) {
+    feedback.textContent = 'La fecha inicial debe ser anterior o igual a la final.';
+    return;
+  }
+  if (!confirm(`Comprueba que tienes el Excel guardado. ¿Borrar definitivamente del servidor los registros de internos y externos con entrada entre el ${start.split('-').reverse().join('/')} y el ${end.split('-').reverse().join('/')}? Se conservarán las entradas abiertas.`)) return;
+  cleanupBusy = true;
+  const controls = [...cleanupForm.querySelectorAll('button, input')];
+  controls.forEach(control => { control.disabled = true; });
+  feedback.textContent = 'Limpiando el historial…';
+  try {
+    const {removed} = await requestPresence('cleanup', {start, end, revision: cleanupRevision});
+    cleanupRevision = '';
+    render();
+    cleanupDialog.close();
+    window.alert(removed ? `Registros eliminados del servidor: ${removed}.` : 'El tramo no contiene registros que se puedan limpiar.');
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    cleanupBusy = false;
+    controls.forEach(control => { control.disabled = false; });
+  }
+});
+
+element('export').addEventListener('click', async () => {
+  if (!management || tabletTerminal) return;
+  const button = element('export');
+  button.disabled = true;
+  try {
+    const snapshot = await requestPresence('export-snapshot');
+    exportPresenceWorkbook(snapshot.records);
+    if (confirm('Se ha iniciado la descarga del Excel. ¿Quieres limpiar también un tramo del historial del servidor?')) {
+      cleanupRevision = snapshot.revision;
+      cleanupForm.reset();
+      element('presence-cleanup-feedback').textContent = '';
+      cleanupDialog.showModal();
+    }
+  } catch (error) {
+    console.error('Error al descargar el registro', error);
+    window.alert('No se pudo descargar el registro de presencia. ' + (error.message || ''));
+  } finally {
+    button.disabled = false;
+  }
+});
+
+function exportPresenceWorkbook(records) {
   const book = XLSX.utils.book_new();
   const internals = [['Distintivo', 'Fecha', 'Nombre', 'Nº identificación', 'Empresa', 'Matrícula vehículo', 'Acompañante', 'Hora entrada', 'Firma', 'Hora salida', 'Firma']];
   const externals = [['Día', 'Nombre', 'DNI', 'Empresa', 'A quién visita', 'Hora entrada', 'Firma', 'Hora salida', 'Firma', 'Recibido Tríptico']];
@@ -900,13 +954,8 @@ element('export').addEventListener('click', () => {
     for (const image of images[index]) sheet['!rows'][image.row] = {hpt: 33};
     XLSX.utils.book_append_sheet(book, sheet, index === 0 ? '1316.01 Registro Recepción' : '1316.02 Control de accesos');
   }
-  try {
-    downloadPresenceWorkbook(book, images);
-  } catch (error) {
-    console.error('Error al exportar firmas', error);
-    window.alert('No se pudo generar el Excel con las firmas.');
-  }
-});
+  downloadPresenceWorkbook(book, images);
+}
 
 if (!management) {
   document.querySelector('header > p').textContent = 'Accede desde la aplicación de gestión del centro.';

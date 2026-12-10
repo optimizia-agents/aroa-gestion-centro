@@ -587,6 +587,19 @@ html:not(.tablet-terminal) .history-scroll td{font-size:.87rem}
 </div>
 </form>
 </dialog>
+<dialog id="presence-cleanup" class="pending-exit-dialog" aria-labelledby="presence-cleanup-title">
+<form id="presence-cleanup-form">
+<h2 id="presence-cleanup-title">Limpiar historial de presencia</h2>
+<p>El tramo incluye ambas fechas y se aplica a la fecha de entrada. Las entradas que siguen abiertas se conservan.</p>
+<label>Desde <input id="presence-cleanup-start" type="date" required></label>
+<label>Hasta <input id="presence-cleanup-end" type="date" required></label>
+<p id="presence-cleanup-feedback" role="status"></p>
+<div class="pending-exit-actions">
+<button id="presence-cleanup-cancel" class="secondary" type="button">Cancelar</button>
+<button type="submit">Revisar y confirmar</button>
+</div>
+</form>
+</dialog>
 <script>if(new URLSearchParams(location.search).get('terminal')!=='1'){const excel=document.createElement('script');excel.src='vendor-xlsx.full.min.js';excel.onload=()=>{const exporter=document.createElement('script');exporter.src='presencia-excel.js?v=27';document.body.append(exporter)};document.body.append(excel)}</script>
-<script defer src="presencia.js?v=54"></script>
+<script defer src="presencia.js?v=55"></script>
 </html>

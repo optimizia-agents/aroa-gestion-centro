@@ -1288,16 +1288,37 @@ window.addEventListener('beforeunload',event=>{
 
 async function deletePendingEditor(){if(editorBusy)return;if(pendingEditorIndex>=0&&confirm('¿Quieres eliminar este seguimiento? Esta acción no se puede deshacer.'))return commitEditor('pending',pendingEditorIndex,null,'pending-editor',closePendingEditor,true)}
 
+const presenceCleanupDate = new Intl.DateTimeFormat('es-ES', {
+ timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+function presenceDateKey(timestamp) {
+ const date = new Date(timestamp);
+ if (!timestamp || !Number.isFinite(date.getTime())) return '';
+ const parts = Object.fromEntries(presenceCleanupDate.formatToParts(date).map(({type, value}) => [type, value]));
+ return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function validPresenceCleanupDate(value) {
+ return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  presenceDateKey(`${value}T12:00:00Z`) === value;
+}
+function presenceCleanupMatches(row, start, end) {
+ const day = presenceDateKey(row.entry);
+ return !row.annulledAt && Boolean(row.exit || row.correction) && day >= start && day <= end;
+}
+
 let tabletPresenceDocument=null;
 window.addEventListener('message', async event => {
  const frame = document.getElementById('presence-frame');
  if (!frame || event.origin !== location.origin || event.source !== frame.contentWindow) return;
  const {request, operation, movement} = event.data || {};
- if (!request || !['load', 'save', 'directory-save'].includes(operation)) return;
+ if (!request || !['load', 'save', 'directory-save', 'export-snapshot', 'cleanup'].includes(operation)) return;
  const respond = data => event.source.postMessage({presenceReply: request, ...data}, location.origin);
  try {
   if (DEMO_MODE || !firebaseUser || !appRevision || document.body.classList.contains('auth-locked')) {
    throw new Error('Inicia sesión en la web para acceder al registro.');
+  }
+  if (window.TABLET_MODE && ['export-snapshot', 'cleanup'].includes(operation)) {
+   throw new Error('Esta operación está disponible en la web de escritorio.');
   }
   let doc = operation === 'load' && window.TABLET_MODE && tabletPresenceDocument
    ? tabletPresenceDocument : await readDocument('appState', 'main');
@@ -1308,6 +1329,25 @@ window.addEventListener('message', async event => {
   const key = value => String(value || '').trim().toLocaleLowerCase('es');
   const companyKey = presenceCompanyKey;
   let savedAt;
+  let removed = 0;
+  if (operation === 'cleanup') {
+   const {start, end, revision} = movement || {};
+   if (!validPresenceCleanupDate(start) || !validPresenceCleanupDate(end) || start > end) {
+    throw new Error('Selecciona un tramo de fechas válido.');
+   }
+   if (revision !== doc.revision) {
+    throw new Error('Los datos han cambiado desde la descarga. Descarga un Excel actualizado antes de limpiar.');
+   }
+   const records = doc.value.presenceRecords || [];
+   const remaining = records.filter(row => !presenceCleanupMatches(row, start, end));
+   removed = records.length - remaining.length;
+   if (removed) {
+    savedAt = new Date().toISOString();
+    const payload = {...doc.value, presenceRecords: remaining, updated: savedAt, lastMutation: crypto.randomUUID()};
+    doc = await writeDocument('appState', 'main', payload, doc.revision, false);
+    applyConfirmedDocument(doc);
+   }
+  }
   if (operation === 'directory-save') {
    if (window.TABLET_MODE) throw new Error('La gestión del personal se realiza desde la web de escritorio.');
    const requestedCompany = uppercasePresenceValue(movement?.company);
@@ -1457,9 +1497,9 @@ window.addEventListener('message', async event => {
      company: internalCompany || contact.company || (group === INTERNAL_CONTACTS_KEY ? '' : group),
      type: habitual ? 'Internos' : 'Externos'};
    }));
-  respond({records: doc.value.presenceRecords || [], names: names.filter(person => person.company), providers, savedAt});
+  respond({records: doc.value.presenceRecords || [], names: names.filter(person => person.company), providers, savedAt, revision: doc.revision, removed});
  } catch (error) {
-  respond({error: error.message === 'CONFLICT' ? 'El registro ha cambiado. Actualiza e inténtalo de nuevo.' : error.message});
+  respond({error: error.message === 'CONFLICT' ? (operation === 'cleanup' ? 'El registro ha cambiado. Descarga de nuevo antes de limpiar.' : 'El registro ha cambiado. Actualiza e inténtalo de nuevo.') : error.message});
  }
 });
 
