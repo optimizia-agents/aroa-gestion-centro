@@ -481,3 +481,5 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-phase + .training-phase { margin-top: 4px; }
 .training-phase-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; min-width: 0; border: 1px solid #d9e7e3; border-radius: 8px; }
 .training-phase-fields legend { color: #225663; font-weight: 700; }
+
+.procedure-training-note { display: block; margin-top: 4px; color: #536870; }
