@@ -936,6 +936,16 @@ function trainingProcedureIncluded(procedure, settings) {
  return settings[procedure.id] ?? (procedure.status === 'Implementado');
 }
 
+function trainingEvidenceUrl(value) {
+ try {
+  const url = new URL(value);
+  return url.protocol === 'https:' && url.hostname.endsWith('.sharepoint.com') &&
+   !url.username && !url.password ? url.href : '';
+ } catch {
+  return '';
+ }
+}
+
 function renderTraining() {
  const grid = $('training-grid');
  if (!grid) return;
@@ -963,7 +973,8 @@ function renderTraining() {
    const record = person.records?.[procedure.id];
    const state = Object.hasOwn(TRAINING_STATES, record?.state) ? record.state : 'pending';
    const date = record?.date ? record.date.split('-').reverse().join('/') : '';
-   return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" aria-label="${htmlEscape([person.name, procedure.name, TRAINING_STATES[state], date].filter(Boolean).join(' · '))}"><span class="training-state ${state}">${TRAINING_STATES[state]}</span>${date ? `<small>${htmlEscape(date)}</small>` : ''}</button></td>`;
+   const evidence = trainingEvidenceUrl(record?.evidenceUrl);
+   return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" aria-label="${htmlEscape([person.name, procedure.name, TRAINING_STATES[state], date].filter(Boolean).join(' · '))}"><span class="training-state ${state}">${TRAINING_STATES[state]}</span>${date ? `<small>${htmlEscape(date)}</small>` : ''}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
   }).join('');
   return `<tr><th scope="row"><button class="edit-btn training-person" type="button" data-training-person="${personId}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>${cells || '<td>Elige los procedimientos que quieras incluir.</td>'}</tr>`;
  }).join('');
@@ -988,7 +999,11 @@ function openTrainingEditor(mode, personId, procedureId) {
   $('training-editor-title').textContent = person.name;
   fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>
    <label>Estado<select name="state">${Object.entries(TRAINING_STATES).map(([key, label]) => `<option value="${key}" ${key === record?.state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-   <label>Fecha de realización<input type="date" name="date" value="${htmlEscape(record?.date || '')}"></label>`;
+   <label>Fecha de realización<input type="date" name="date" value="${htmlEscape(record?.date || '')}"></label>
+   <label class="editor-wide">Enlace al documento firmado
+    <input type="url" name="evidenceUrl" value="${htmlEscape(record?.evidenceUrl || '')}" placeholder="https://…sharepoint.com/…" aria-describedby="training-evidence-help">
+   </label>
+   <p class="editor-wide pending-editor-note" id="training-evidence-help">Pega el enlace de SharePoint al documento firmado por los alumnos. Si el mismo documento acredita a varias personas, puedes usar el mismo enlace en sus fichas.</p>`;
  } else if (!person) {
   $('training-editor-title').textContent = 'Añadir persona';
   const options = trainingInternalOptions(people);
@@ -1040,8 +1055,14 @@ async function saveTrainingEditor(event) {
   person.records ??= {};
   const state = fields.get('state');
   const date = fields.get('date');
-  if (state === 'pending' && !date) delete person.records[procedureId];
-  else person.records[procedureId] = {state, date};
+  const rawEvidence = String(fields.get('evidenceUrl') || '').trim();
+  const evidenceUrl = trainingEvidenceUrl(rawEvidence);
+  if (rawEvidence && !evidenceUrl) {
+   feedback.textContent = 'Introduce un enlace HTTPS válido al documento en SharePoint.';
+   return;
+  }
+  if (state === 'pending' && !date && !evidenceUrl) delete person.records[procedureId];
+  else person.records[procedureId] = {state, date, ...(evidenceUrl ? {evidenceUrl} : {})};
  } else if (!personId) {
   const internal = trainingInternalOptions(training.people).find(row => row.key === fields.get('internal'));
   if (!internal) {
