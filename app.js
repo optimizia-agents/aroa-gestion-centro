@@ -913,7 +913,6 @@ function openProviderEditor(key='',returnSelectId=''){const row=providerDirector
 function closeProviderEditor(){const modal=$('provider-editor');if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');modal.style.zIndex='';providerEditorKey='';providerEditorReturnSelectId=''}
 async function saveProviderEditor(){const name=canonicalProvider($('provider-edit-name').value),oldRow=providerDirectoryRows().find(row=>providerEditorKey&&providerDirectoryKey(row.name)===providerEditorKey),oldName=oldRow?.name||'',oldKey=providerDirectoryKey(oldName),oldGroup=canonicalProvider(oldName),newGroup=canonicalProvider(name);if(!name){showSyncToast('Escribe el nombre del proveedor');return}if(!firebaseUser||!appRevision){showSyncToast('Actualiza los datos de Firebase antes de guardar');return}const nextDirectory=providerDirectoryRows().filter(row=>!providerEditorKey||providerDirectoryKey(row.name)!==oldKey);nextDirectory.push({name,supplierNumber:$('provider-edit-supplier').value.trim(),description:$('provider-edit-description').value.trim()});const payload=structuredClone(appDocument);payload.providerDirectory=nextDirectory;payload.center=(centerRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.improvements=(improvementRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.lists=mergedKurroLists();payload.lists.provider=[...new Set([...(payload.lists.provider||[]).map(value=>canonicalProvider(value)===oldGroup?newGroup:canonicalProvider(value)),newGroup].filter(Boolean))];payload.providerContacts=structuredClone(providerContactsByName);if(oldGroup&&newGroup&&oldGroup!==newGroup&&payload.providerContacts[oldGroup]){payload.providerContacts[newGroup]=[...(payload.providerContacts[newGroup]||[]),...payload.providerContacts[oldGroup].filter(oldContact=>!(payload.providerContacts[newGroup]||[]).some(newContact=>[newContact.name,newContact.phone,newContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')===[oldContact.name,oldContact.phone,oldContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')))];delete payload.providerContacts[oldGroup]}payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);const returnSelectId=providerEditorReturnSelectId;closeProviderEditor();if(returnSelectId){refreshKurroPeopleOptions();refreshImprovementProviderOptions();const select=$(returnSelectId);if(select)select.value=newGroup}showSyncToast('Proveedor guardado')}catch(error){showSyncToast(error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar y vuelve a intentarlo.':'No se ha podido guardar el proveedor')}}
 const TRAINING_PREVIOUS_QUALIFICATION = {notApt: 'No apto', na: 'No aplica'};
-const TRAINING_EXPIRY_WARNING_DAYS = 30;
 
 function trainingPhase(record, phase) {
  const current = record?.[phase];
@@ -935,14 +934,18 @@ function trainingDateLabel(value) {
  return value.split('-').reverse().join('/');
 }
 
+function trainingDateAfterMonths(date, months) {
+ const year = date.getUTCFullYear();
+ const month = date.getUTCMonth() + months;
+ const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+ return new Date(Date.UTC(year, month, Math.min(date.getUTCDate(), lastDay)));
+}
+
 function trainingExpiry(date, today) {
  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
  const start = new Date(`${date}T00:00:00Z`);
  if (!Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== date) return null;
- const year = start.getUTCFullYear() + 5;
- const month = start.getUTCMonth();
- const monthEnd = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
- const expires = new Date(Date.UTC(year, month, Math.min(start.getUTCDate(), monthEnd)));
+ const expires = trainingDateAfterMonths(start, 60);
  const days = (expires - new Date(`${today}T00:00:00Z`)) / 86400000;
  return {date: expires.toISOString().slice(0, 10), days};
 }
@@ -1006,6 +1009,7 @@ function renderTraining() {
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
   .sort(compareTrainingStudents);
  const today = madridDateKey(new Date());
+ const warningLimit = trainingDateAfterMonths(new Date(`${today}T00:00:00Z`), 1).toISOString().slice(0, 10);
  let expired = 0, expiring = 0;
  $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
  const heading = rows.map(person => `<th scope="col"><button class="edit-btn training-person" type="button" data-training-person="${htmlEscape(person.id)}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.company ? `<small class="training-company">${htmlEscape(person.company)}</small>` : ''}${person.archived ? '<small>Archivada</small>' : ''}</th>`).join('');
@@ -1018,6 +1022,7 @@ function renderTraining() {
    const personId = htmlEscape(person.id);
    const record = person.records?.[procedure.id];
    const evidence = trainingEvidenceUrl(record?.evidenceUrl);
+   let cardStatus = '';
    const statuses = Object.entries(TRAINING_PHASES).map(([key, phase]) => {
     const {state, date} = trainingPhase(record, key);
     const formatted = date ? trainingDateLabel(date) : '';
@@ -1029,15 +1034,17 @@ function renderTraining() {
      const when = trainingDateLabel(expiry.date);
      if (expiry.days < 0) {
       expired++;
-      expiryLabel = `<small class="training-expiry expired">Caducó ${when}</small>`;
-     } else if (expiry.days <= TRAINING_EXPIRY_WARNING_DAYS) {
+      cardStatus = 'expired';
+      expiryLabel = `<small class="training-expiry expired">Caducó el ${when}</small>`;
+     } else if (expiry.date < warningLimit) {
       expiring++;
-      expiryLabel = `<small class="training-expiry soon">${expiry.days === 0 ? 'Caduca hoy' : `Caduca ${when}`}</small>`;
-     } else expiryLabel = `<small>Vence ${when}</small>`;
+      if (cardStatus !== 'expired') cardStatus = 'soon';
+      expiryLabel = `<small class="training-expiry soon">${expiry.days === 0 ? `Caduca hoy · ${when}` : `Próxima: ${when}`}</small>`;
+     } else expiryLabel = `<small>Próxima: ${when}</small>`;
     } else if (completed) expiryLabel = '<small>Falta fecha de realización</small>';
-    return `<span class="training-phase"><span>${phase.short}</span><span class="training-state ${state}">${label}</span>${formatted ? `<small>${htmlEscape(formatted)}</small>` : ''}${expiryLabel}</span>`;
+    return `<span class="training-phase"><span>${phase.short}</span><span class="training-state ${state}">${label}</span>${formatted ? `<small>Fecha: ${htmlEscape(formatted)}</small>` : ''}${expiryLabel}</span>`;
    }).join('');
-   return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" title="${htmlEscape(person.name + ' · ' + procedure.name)}">${statuses}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
+   return `<td><button class="edit-btn training-cell ${cardStatus}" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" title="${htmlEscape(person.name + ' · ' + procedure.name)}">${statuses}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
   }).join('');
   return `<tr><th scope="row">${htmlEscape(procedure.name)}${metadata ? `<small>${htmlEscape(metadata)}</small>` : ''}${document}</th>${cells || '<td>Sin alumnos visibles</td>'}</tr>`;
  }).join('');
@@ -1045,7 +1052,7 @@ function renderTraining() {
  alerts.hidden = !expired && !expiring;
  alerts.textContent = [
   expired ? `${expired} ${expired === 1 ? 'registro caducado' : 'registros caducados'}` : '',
-  expiring ? `${expiring} ${expiring === 1 ? 'registro vence' : 'registros vencen'} hoy o en los próximos ${TRAINING_EXPIRY_WARNING_DAYS} días` : ''
+  expiring ? `${expiring} ${expiring === 1 ? 'registro vence' : 'registros vencen'} hoy o en menos de un mes` : ''
  ].filter(Boolean).join(' · ');
  const empty = '<tr><td class="empty" colspan="' + (Math.max(1, rows.length) + 1) + '">Activa «Mostrar en la matriz» en al menos un procedimiento.</td></tr>';
  const peopleHeading = people.length ? 'Sin coincidencias' : 'Sin personal interno registrado';

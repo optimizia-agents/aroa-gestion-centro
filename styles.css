@@ -488,3 +488,8 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-table .training-expiry { white-space: normal; font-size: 11px; font-weight: 750; }
 .training-table .training-expiry.expired { color: #8b2723; }
 .training-table .training-expiry.soon { color: #784b00; }
+
+.training-table .training-cell.soon, .training-expiry-key.soon { background: #fff5d9; border-color: #e6ca82; }
+.training-table .training-cell.soon:hover { background: #ffefc2; }
+.training-table .training-cell.expired, .training-expiry-key.expired { background: #fdeceb; border-color: #e4b7b2; }
+.training-table .training-cell.expired:hover { background: #fbe2df; }
