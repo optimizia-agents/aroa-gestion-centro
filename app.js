@@ -1,7 +1,7 @@
 let appRevision=null, appDocument={}, editorBusy=false, directoryImportBusy=false;
 const TRAINING_PHASES = {
  theory: {label: 'Formación teórica', short: 'Teoría', states: {
-  pending: 'Pendiente', formacion: 'En curso', completed: 'Realizada', na: 'No aplica'
+  pending: 'Pendiente', formacion: 'Formación', completed: 'Realizada', na: 'No aplica'
  }},
  qualification: {label: 'Capacitación', short: 'Capacitación', states: {
   pending: 'Pendiente', practicas: 'Prácticas', apto: 'Apto', notApt: 'No apto', na: 'No aplica'
