@@ -136,7 +136,7 @@ function loadDemoData(){
  if($('top-sync-time'))$('top-sync-time').textContent='Sin conexión a Firebase';
  if($('sync-time'))$('sync-time').textContent='Sin conexión a Firebase';
  renderCenter();renderPending();renderClients();
- try{refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs()}catch(error){console.warn('La demo se ha cargado con una vista parcial',error)}
+ try{refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderTraining();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs()}catch(error){console.warn('La demo se ha cargado con una vista parcial',error)}
  document.querySelectorAll('[data-new-center],[data-new-pending],[data-new-client],[data-new-case],[data-new-application],[data-new-improvement],[data-new-provider],[data-new-template],[data-new-work-permit],[data-new-procedure]').forEach(node=>node.remove());
  const account=$('firebase-auth-open');if(account)account.remove();
  const badge=document.createElement('span');badge.className='demo-badge';badge.textContent='Vista de presentación · datos ficticios';document.querySelector('.top-actions')?.prepend(badge);
@@ -460,7 +460,7 @@ function restoreViewFilters(view){
   (VIEW_FILTER_FIELDS[view]||[]).forEach(id=>{const node=$(id);if(node&&saved[id]!==undefined)node.value=saved[id]});
 }
 document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>{
- const titles={center:'Control del centro',templates:'Plantillas',workPermits:'Permisos de trabajo',procedures:'Procedimientos',providers:'Proveedores',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',applications:'Aplicaciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'};
+ const titles={center:'Control del centro',templates:'Plantillas',workPermits:'Permisos de trabajo',procedures:'Procedimientos',training:'Matriz de formación',providers:'Proveedores',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',applications:'Aplicaciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'};
   if($('page-title'))$('page-title').textContent=titles[button.dataset.view]||'Centro';
 }));
 
@@ -702,8 +702,8 @@ function init(){
  document.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',()=>{
   document.querySelectorAll('.nav-item').forEach(b=>{b.classList.toggle('active',b===button);b.setAttribute('aria-current',b===button?'page':'false')});
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active-view',v.id===button.dataset.view+'-view'));
-  $('page-title').textContent={center:'Control del centro',templates:'Plantillas',workPermits:'Permisos de trabajo',procedures:'Procedimientos',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'}[button.dataset.view];
-  if(button.dataset.view==='directory')loadDirectoryFromFirebase();if(button.dataset.view==='providers')renderProviders();if(button.dataset.view==='applications')renderApplications();
+  $('page-title').textContent={center:'Control del centro',templates:'Plantillas',workPermits:'Permisos de trabajo',procedures:'Procedimientos',training:'Matriz de formación',pending:'Agenda de trabajo',clients:'Gestiones con clientes',cases:'Casos y acciones',presence:'Registro de presencia',directory:'Directorio',improvements:'Compras y mejoras',analysis:'Análisis económico'}[button.dataset.view];
+  if(button.dataset.view==='directory')loadDirectoryFromFirebase();if(button.dataset.view==='providers')renderProviders();if(button.dataset.view==='applications')renderApplications();if(button.dataset.view==='training')renderTraining();
  }));
  ['center-search','center-category','center-status'].forEach(id=>$(id)?.addEventListener('input',()=>{renderCenter();saveViewFilters('center')}));
  ['pending-search','pending-priority','pending-status'].forEach(id=>$(id)?.addEventListener('input',()=>{renderPending();saveViewFilters('pending')}));
@@ -717,7 +717,7 @@ function init(){
  restoreViewFilters('center');restoreViewFilters('pending');restoreViewFilters('clients');restoreViewFilters('cases');
  $('pending-status').value='all';
  window.person=$('pending-person')?.value||'all';
- if(!window.TABLET_MODE){renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderDirectory()}
+ if(!window.TABLET_MODE){renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderTraining();renderProviders();renderImprovements();renderDirectory()}
 }
 
 // Allocate colors from the complete canonical list, consistently on every device.
@@ -891,6 +891,167 @@ function bringModalToFront(modal){if(!modal)return;document.querySelectorAll('.m
 function openProviderEditor(key='',returnSelectId=''){const row=providerDirectoryRows().find(item=>providerDirectoryKey(item.name)===key)||{};providerEditorKey=key;providerEditorReturnSelectId=returnSelectId||'';$('provider-edit-name').value=row.name||'';$('provider-edit-supplier').value=row.supplierNumber||'';$('provider-edit-description').value=row.description||'';$('provider-editor-title').textContent=key?'Editar proveedor':'Nuevo proveedor';providerEditorMessage('');toggleProviderModalContactForm(false);renderProviderModalContacts();const modal=$('provider-editor');modal.classList.add('open');modal.setAttribute('aria-hidden','false');bringModalToFront(modal);$('provider-edit-name').focus()}
 function closeProviderEditor(){const modal=$('provider-editor');if(!modal)return;modal.classList.remove('open');modal.setAttribute('aria-hidden','true');modal.style.zIndex='';providerEditorKey='';providerEditorReturnSelectId=''}
 async function saveProviderEditor(){const name=canonicalProvider($('provider-edit-name').value),oldRow=providerDirectoryRows().find(row=>providerEditorKey&&providerDirectoryKey(row.name)===providerEditorKey),oldName=oldRow?.name||'',oldKey=providerDirectoryKey(oldName),oldGroup=canonicalProvider(oldName),newGroup=canonicalProvider(name);if(!name){showSyncToast('Escribe el nombre del proveedor');return}if(!firebaseUser||!appRevision){showSyncToast('Actualiza los datos de Firebase antes de guardar');return}const nextDirectory=providerDirectoryRows().filter(row=>!providerEditorKey||providerDirectoryKey(row.name)!==oldKey);nextDirectory.push({name,supplierNumber:$('provider-edit-supplier').value.trim(),description:$('provider-edit-description').value.trim()});const payload=structuredClone(appDocument);payload.providerDirectory=nextDirectory;payload.center=(centerRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.improvements=(improvementRows||[]).map(row=>canonicalProvider(row.provider)===oldGroup?{...row,provider:newGroup}:row);payload.lists=mergedKurroLists();payload.lists.provider=[...new Set([...(payload.lists.provider||[]).map(value=>canonicalProvider(value)===oldGroup?newGroup:canonicalProvider(value)),newGroup].filter(Boolean))];payload.providerContacts=structuredClone(providerContactsByName);if(oldGroup&&newGroup&&oldGroup!==newGroup&&payload.providerContacts[oldGroup]){payload.providerContacts[newGroup]=[...(payload.providerContacts[newGroup]||[]),...payload.providerContacts[oldGroup].filter(oldContact=>!(payload.providerContacts[newGroup]||[]).some(newContact=>[newContact.name,newContact.phone,newContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')===[oldContact.name,oldContact.phone,oldContact.email].map(value=>String(value||'').toLocaleLowerCase('es')).join('|')))];delete payload.providerContacts[oldGroup]}payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);const returnSelectId=providerEditorReturnSelectId;closeProviderEditor();if(returnSelectId){refreshKurroPeopleOptions();refreshImprovementProviderOptions();const select=$(returnSelectId);if(select)select.value=newGroup}showSyncToast('Proveedor guardado')}catch(error){showSyncToast(error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar y vuelve a intentarlo.':'No se ha podido guardar el proveedor')}}
+const TRAINING_STATES = {
+ pending: 'Pendiente', formacion: 'Formación', practicas: 'Prácticas', apto: 'Apto', na: 'No aplica'
+};
+let trainingEditor = null;
+
+function trainingData() {
+ const {people = [], procedures = {}} = appDocument.training || {};
+ return {people, procedures};
+}
+
+function trainingProcedureIncluded(procedure, settings) {
+ return settings[procedure.id] ?? (procedure.status === 'Implementado');
+}
+
+function renderTraining() {
+ const grid = $('training-grid');
+ if (!grid) return;
+ const {people, procedures} = trainingData();
+ const columns = procedureRows.filter(row => trainingProcedureIncluded(row, procedures));
+ const query = $('training-search').value.trim().toLocaleLowerCase('es');
+ const showArchived = $('training-show-inactive').checked;
+ const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
+  .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+ $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
+ if (!rows.length) {
+  grid.innerHTML = `<p class="empty">${people.length ? 'No hay personas que coincidan con los filtros.' : 'Añade la primera persona para empezar a registrar su formación.'}</p>`;
+  return;
+ }
+ const heading = columns.map(row => {
+  const metadata = [row.number, row.version && `Rev. ${row.version}`].filter(Boolean).join(' · ');
+  const document = /^https:\/\//i.test(row.url || '')
+   ? `<a class="training-document" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir o descargar ${htmlEscape(row.name)} en SharePoint">Abrir / descargar ↗</a>`
+   : '<small>Sin enlace en Procedimientos</small>';
+  return `<th scope="col">${htmlEscape(row.name)}${metadata ? `<small>${htmlEscape(metadata)}</small>` : ''}${document}</th>`;
+ }).join('');
+ const body = rows.map(person => {
+  const personId = htmlEscape(person.id);
+  const cells = columns.map(procedure => {
+   const record = person.records?.[procedure.id];
+   const state = Object.hasOwn(TRAINING_STATES, record?.state) ? record.state : 'pending';
+   const date = record?.date ? record.date.split('-').reverse().join('/') : '';
+   return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" aria-label="${htmlEscape([person.name, procedure.name, TRAINING_STATES[state], date].filter(Boolean).join(' · '))}"><span class="training-state ${state}">${TRAINING_STATES[state]}</span>${date ? `<small>${htmlEscape(date)}</small>` : ''}</button></td>`;
+  }).join('');
+  return `<tr><th scope="row"><button class="edit-btn training-person" type="button" data-training-person="${personId}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>${cells || '<td>Elige los procedimientos que quieras incluir.</td>'}</tr>`;
+ }).join('');
+ grid.innerHTML = `<table class="training-table"><thead><tr><th scope="col">Persona</th>${heading || '<th scope="col">Procedimientos</th>'}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function openTrainingEditor(mode, personId, procedureId) {
+ if (editorBusy || !firebaseUser || !appRevision) return;
+ const {people, procedures} = trainingData();
+ const person = people.find(row => row.id === personId);
+ const procedure = procedureRows.find(row => row.id === procedureId);
+ if ((personId && !person) || (procedureId && !procedure)) return;
+ const modal = $('training-editor');
+ trainingEditor = {mode, personId, procedureId, revision: appRevision, returnFocus: document.activeElement};
+ const fields = $('training-fields');
+ $('training-feedback').textContent = '';
+ if (mode === 'procedures') {
+  $('training-editor-title').textContent = 'Elegir procedimientos';
+  fields.innerHTML = `<div class="editor-wide training-procedure-options">${procedureRows.map(row => `<label class="training-check"><input type="checkbox" name="procedure" value="${htmlEscape(row.id)}" ${trainingProcedureIncluded(row, procedures) ? 'checked' : ''}><span>${htmlEscape([row.number, row.name, row.status].filter(Boolean).join(' · '))}</span></label>`).join('') || '<p>Añade primero un documento en la pestaña Procedimientos.</p>'}</div>`;
+ } else if (mode === 'record') {
+  const record = person.records?.[procedureId];
+  $('training-editor-title').textContent = person.name;
+  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>
+   <label>Estado<select name="state">${Object.entries(TRAINING_STATES).map(([key, label]) => `<option value="${key}" ${key === record?.state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+   <label>Fecha de realización<input type="date" name="date" value="${htmlEscape(record?.date || '')}"></label>`;
+ } else {
+  $('training-editor-title').textContent = person ? 'Editar persona' : 'Añadir persona';
+  fields.innerHTML = `<label class="editor-wide">Nombre y apellidos<input type="text" name="name" required maxlength="120" value="${htmlEscape(person?.name || '')}"></label>
+   ${person ? `<label class="editor-wide training-check"><input type="checkbox" name="archived" ${person.archived ? 'checked' : ''}> Archivar de la matriz</label>` : ''}`;
+ }
+ modal.dataset.dirty = 'false';
+ modal.classList.add('open');
+ modal.setAttribute('aria-hidden', 'false');
+ (fields.querySelector('input, select') || $('training-close')).focus();
+}
+
+function closeTrainingEditor() {
+ if (!allowEditorClose('training-editor')) return;
+ const modal = $('training-editor');
+ modal.classList.remove('open');
+ modal.setAttribute('aria-hidden', 'true');
+ const previous = trainingEditor?.returnFocus;
+ (previous?.isConnected ? previous : $('training-new-person')).focus();
+ trainingEditor = null;
+}
+
+async function saveTrainingEditor(event) {
+ event.preventDefault();
+ if (!trainingEditor || editorBusy || !firebaseUser) return;
+ const {mode, personId, procedureId, revision} = trainingEditor;
+ const modal = $('training-editor');
+ const feedback = $('training-feedback');
+ if (revision !== appRevision) {
+  feedback.textContent = 'Los datos han cambiado. Cierra esta ficha y vuelve a abrirla.';
+  return;
+ }
+ const fields = new FormData(event.currentTarget);
+ const training = structuredClone(trainingData());
+ if (mode === 'procedures') {
+  const selected = new Set(fields.getAll('procedure'));
+  for (const row of procedureRows) {
+   const included = selected.has(row.id);
+   if (included !== trainingProcedureIncluded(row, training.procedures)) training.procedures[row.id] = included;
+  }
+ } else if (mode === 'record') {
+  const person = training.people.find(row => row.id === personId);
+  person.records ??= {};
+  const state = fields.get('state');
+  const date = fields.get('date');
+  if (state === 'pending' && !date) delete person.records[procedureId];
+  else person.records[procedureId] = {state, date};
+ } else {
+  const name = fields.get('name').trim();
+  if (!name) {
+   feedback.textContent = 'Escribe el nombre de la persona.';
+   return;
+  }
+  const person = training.people.find(row => row.id === personId);
+  if (person) Object.assign(person, {name, archived: fields.has('archived')});
+  else training.people.push({id: crypto.randomUUID(), name, archived: false, records: {}});
+ }
+ const payload = structuredClone(appDocument);
+ payload.training = training;
+ payload.updated = new Date().toISOString();
+ payload.lastMutation = crypto.randomUUID();
+ setEditorBusy(modal, true);
+ feedback.textContent = 'Guardando…';
+ let saved = false;
+ try {
+  applyConfirmedDocument(await writeDocument('appState', 'main', payload, revision, false));
+  saved = true;
+ } catch (error) {
+  feedback.textContent = error.message === 'CONFLICT'
+   ? 'Los datos han cambiado. Cierra la ficha, actualiza la web y vuelve a abrirla.'
+   : 'No se pudo confirmar el guardado. Vuelve a intentarlo.';
+ } finally {
+  setEditorBusy(modal, false);
+ }
+ if (saved) {
+  modal.dataset.dirty = 'false';
+  closeTrainingEditor();
+  showSyncToast('Matriz de formación guardada');
+ }
+}
+
+$('training-new-person')?.addEventListener('click', () => openTrainingEditor('person'));
+$('training-procedures')?.addEventListener('click', () => openTrainingEditor('procedures'));
+$('training-search')?.addEventListener('input', renderTraining);
+$('training-show-inactive')?.addEventListener('change', renderTraining);
+$('training-close')?.addEventListener('click', closeTrainingEditor);
+$('training-cancel')?.addEventListener('click', closeTrainingEditor);
+$('training-form')?.addEventListener('submit', saveTrainingEditor);
+$('training-grid')?.addEventListener('click', event => {
+ const button = event.target.closest('[data-training-person]');
+ if (!button) return;
+ const {trainingPerson, trainingProcedure} = button.dataset;
+ openTrainingEditor(trainingProcedure ? 'record' : 'person', trainingPerson, trainingProcedure);
+});
+
 function renderProcedures(){
  const query=String($('procedure-search')?.value||'').trim().toLocaleLowerCase('es'), filter=$('procedure-status-filter')?.value||'all';
  const rows=procedureRows.filter(row=>(filter==='all'||String(row.status||'Pendiente')===filter)&&[row.number,row.emocNumber,row.name,row.version,row.author,row.status,row.notes].join(' ').toLocaleLowerCase('es').includes(query)).sort((a,b)=>{const an=String(a.number||'').trim(),bn=String(b.number||'').trim();if(!an&&!bn)return 0;if(!an)return 1;if(!bn)return -1;return an.localeCompare(bn,'es',{sensitivity:'base',numeric:true})});
@@ -960,7 +1121,7 @@ function applyConfirmedDocument(doc){
  workPermitRows.splice(0,workPermitRows.length,...(appDocument.workPermits||[]));
  procedureRows.splice(0,procedureRows.length,...appDocument.procedures);
  remoteKurroLists=structuredClone(value.lists||{});providerContactsByName=structuredClone(value.providerContacts||{});providerDirectory=Array.isArray(value.providerDirectory)?structuredClone(value.providerDirectory):[];clientsLoading=false;
- refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs();
+ refreshKurroPeopleOptions();refreshClientOptions();refreshKURROMetrics();renderCenter();renderPending();renderClients();renderCases();renderApplications();renderTemplates();renderWorkPermits();renderProcedures();renderTraining();renderProviders();renderImprovements();renderEconomicAnalysis();renderAccessLogs();
  markSyncSuccess();setDataAlert('');
 }
 function sapCategory(provider){const name=String(provider||'').toLocaleUpperCase('es');if(/ESTRUCTURAS/.test(name))return 'Mejora';if(/NOVODINAMICA/.test(name))return 'Equipamiento';if(/ORION/.test(name))return 'Formación';if(/CYRASA|RISC|APAVE|EUROCONTROL|MOVISTAR|WATERFIRE|ESPAIS DE SALUT/.test(name))return 'Seguridad / cumplimiento';if(/LINDE|PROPERVALL|MANTENIMIENTOS|PUERTAS|BRICOLAJES/.test(name))return 'Reparación / mantenimiento';if(/DOMENECH|KALAMAZOO|VIVA AQUA|FIC SUMINISTROS/.test(name))return 'Suministro / consumible';if(/ANTICIMEX|ISS FACILITY|DIAGONAL|VITALIS|E COORDINA|IPAT/.test(name))return 'Servicio';return 'Otro'}
@@ -970,12 +1131,12 @@ async function importSapWorkbook(file){if(!firebaseUser){showSyncToast('Inicia s
 function normalizeImprovementOrderDates(){let changed=false;const rows=improvementRows.map(row=>{const order=String(row.orderNumber||'').trim(),documentDate=SAP_DOCUMENT_DATES[order];if(!documentDate)return row;const next={...row};/* SAP supplies a default only for empty fields; manual dates must remain editable. */if(!String(next.date||'').trim()){next.date=documentDate;next.detectionDate=next.detectionDate||documentDate;changed=true}if(!String(next.orderDate||'').trim()){next.orderDate=documentDate;changed=true}return next});return{rows,changed}}
 async function loadRemoteData(){
  if(DEMO_MODE)return true;
- if(!firebaseUser||editorBusy||document.querySelector('#center-editor.open,#pending-editor.open,#client-editor.open,#case-editor.open,#application-editor.open'))return false;
+ if(!firebaseUser||editorBusy||document.querySelector('#center-editor.open,#pending-editor.open,#client-editor.open,#case-editor.open,#application-editor.open,#training-editor.open'))return false;
  if(dataLoadInFlight)return dataLoadInFlight;
  const revisionBefore=appRevision;
  dataLoadInFlight=(async()=>{try{
   const doc=await readDocument('appState','main');if(!doc)throw new Error('Firebase no contiene el documento de datos.');
-  if(appRevision!==revisionBefore||editorBusy||document.querySelector('#center-editor.open,#pending-editor.open,#client-editor.open,#case-editor.open,#application-editor.open'))return false;
+  if(appRevision!==revisionBefore||editorBusy||document.querySelector('#center-editor.open,#pending-editor.open,#client-editor.open,#case-editor.open,#application-editor.open,#training-editor.open'))return false;
   if(doc.revision===appRevision)return true;
   applyConfirmedDocument(doc);
   const dated=normalizeImprovementOrderDates();
@@ -1070,7 +1231,7 @@ function allowEditorClose(id){
  if(modal.dataset.dirty==='true'&&!confirm('Hay cambios sin guardar. ¿Quieres descartarlos y cerrar?'))return false;
  modal.dataset.dirty='false';uncertainSave=null;uncertainIntent=null;return true;
 }
-for(const id of ['center-editor','pending-editor','client-editor','case-editor','application-editor','improvement-editor','provider-editor','template-editor','procedure-editor','firebase-auth']){
+for(const id of ['center-editor','pending-editor','client-editor','case-editor','application-editor','improvement-editor','provider-editor','template-editor','procedure-editor','training-editor','firebase-auth']){
  const modal=$(id);for(const event of ['input','change'])modal.addEventListener(event,()=>{modal.dataset.dirty='true'});
 }
 document.addEventListener('keydown',event=>{

@@ -419,3 +419,24 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 
 /* El pie de acciones queda después del contenido de la ficha, sin superponerse. */
 .modal .modal-actions{position:static!important;bottom:auto!important;margin-bottom:0!important}
+
+/* Training matrix */
+.training-scroll { max-height: min(65vh, 680px); overflow: auto; }
+.training-table { min-width: 100%; }
+.training-table th, .training-table td { min-width: 160px; vertical-align: middle; }
+.training-table thead th { position: sticky; top: 0; z-index: 2; background: #edf4f6; vertical-align: top; white-space: normal; }
+.training-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: #f5fafb; }
+.training-table thead tr > :first-child { z-index: 3; background: #edf4f6; }
+.training-table small, .training-document { display: block; margin-top: 5px; }
+.training-table small { color: #4b6269; font-size: 12px; }
+.training-document { color: #136373; font-size: 12px; }
+.training-cell { width: 100%; display: grid; justify-items: start; gap: 5px; text-align: left; min-height: 48px; }
+.training-cell small { margin: 0; }
+.training-state { border-radius: 12px; padding: 3px 8px; background: #eef2f5; color: #344853; }
+.training-state.apto { background: #dcf4e4; color: #1b643c; }
+.training-state.formacion { background: #e0efff; color: #184e82; }
+.training-state.practicas { background: #fff1d2; color: #79500b; }
+.training-person { text-wrap: wrap; }
+.training-check, .editor-grid label.training-check { display: flex; align-items: flex-start; gap: 8px; }
+.training-check input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 1px 0 0; flex: none; }
+.training-procedure-options { max-height: 42vh; overflow-y: auto; display: grid; gap: 12px; padding: 4px; }
