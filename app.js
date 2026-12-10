@@ -950,25 +950,27 @@ function renderTraining() {
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
   .sort((a, b) => a.name.localeCompare(b.name, 'es'));
  $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
- const heading = columns.map(row => {
-  const metadata = [row.number, row.version && `Rev. ${row.version}`].filter(Boolean).join(' · ');
-  const document = /^https:\/\//i.test(row.url || '')
-   ? `<a class="training-document" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir o descargar ${htmlEscape(row.name)} en SharePoint">Abrir / descargar ↗</a>`
-   : '<small>Sin enlace en Procedimientos</small>';
-  return `<th scope="col">${htmlEscape(row.name)}${metadata ? `<small>${htmlEscape(metadata)}</small>` : ''}${document}</th>`;
- }).join('');
- const body = rows.map(person => {
-  const personId = htmlEscape(person.id);
-  const cells = columns.map(procedure => {
+ const heading = rows.map(person => `<th scope="col"><button class="edit-btn training-person" type="button" data-training-person="${htmlEscape(person.id)}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>`).join('');
+ const body = columns.map(procedure => {
+  const metadata = [procedure.number, procedure.version && `Rev. ${procedure.version}`].filter(Boolean).join(' · ');
+  const document = /^https:\/\//i.test(procedure.url || '')
+   ? `<a class="training-document" href="${htmlEscape(procedure.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir o descargar ${htmlEscape(procedure.name)} en SharePoint">Abrir / descargar ↗</a>`
+   : '<small>Sin enlace</small>';
+  const cells = rows.map(person => {
+   const personId = htmlEscape(person.id);
    const record = person.records?.[procedure.id];
    const state = Object.hasOwn(TRAINING_STATES, record?.state) ? record.state : 'pending';
    const date = record?.date ? record.date.split('-').reverse().join('/') : '';
    const evidence = trainingEvidenceUrl(record?.evidenceUrl);
    return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" aria-label="${htmlEscape([person.name, procedure.name, TRAINING_STATES[state], date].filter(Boolean).join(' · '))}"><span class="training-state ${state}">${TRAINING_STATES[state]}</span>${date ? `<small>${htmlEscape(date)}</small>` : ''}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
   }).join('');
-  return `<tr><th scope="row"><button class="edit-btn training-person" type="button" data-training-person="${personId}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>${cells || '<td>Añade un documento en la pestaña Procedimientos.</td>'}</tr>`;
+  return `<tr><th scope="row">${htmlEscape(procedure.name)}${metadata ? `<small>${htmlEscape(metadata)}</small>` : ''}${document}</th>${cells || '<td>Sin alumnos visibles</td>'}</tr>`;
  }).join('');
- grid.innerHTML = `<table class="training-table"><thead><tr><th scope="col">Persona</th>${heading || '<th scope="col">Procedimientos</th>'}</tr></thead><tbody>${body || `<tr><td class="empty" colspan="${Math.max(2, columns.length + 1)}">${people.length ? 'No hay personas que coincidan con los filtros.' : 'Da de alta al personal interno en Registro de presencia.'}</td></tr>`}</tbody></table>`;
+ const empty = '<tr><td class="empty" colspan="' + (Math.max(1, rows.length) + 1) + '">Añade un documento en la pestaña Procedimientos.</td></tr>';
+ const peopleHeading = people.length ? 'Sin coincidencias' : 'Sin personal interno registrado';
+ grid.innerHTML = `<table class="training-table" style="--training-columns:${Math.max(1, rows.length)}">
+  <thead><tr><th scope="col">Procedimiento</th>${heading || `<th scope="col">${peopleHeading}</th>`}</tr></thead>
+  <tbody>${body || empty}</tbody></table>`;
 }
 
 function openTrainingEditor(mode, personId, procedureId) {
