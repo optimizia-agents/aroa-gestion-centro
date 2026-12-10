@@ -495,4 +495,10 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-table .training-cell.expired, .training-expiry-key.expired { background: #fdeceb; border-color: #e4b7b2; }
 .training-table .training-cell.expired:hover { background: #fbe2df; }
 
-#procedures-view .procedure-visibility-button { display: block; margin-top: 5px; max-width: 100%; white-space: normal; }
+.training-procedure-visibility { margin: 0 16px 12px; border: 1px solid #d9e7e3; border-radius: 8px; background: #f5fafb; }
+.training-procedure-visibility summary { padding: 10px 12px; color: #173442; font-weight: 700; cursor: pointer; }
+.training-procedure-visibility .save-feedback { margin: 0 12px 8px; }
+.training-procedure-visibility ul { margin: 0; padding: 0 12px; list-style: none; max-height: 260px; overflow-y: auto; }
+.training-procedure-visibility li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid #d9e7e3; }
+.training-procedure-visibility li span { overflow-wrap: anywhere; }
+.training-procedure-visibility li button { flex: none; min-width: 76px; }

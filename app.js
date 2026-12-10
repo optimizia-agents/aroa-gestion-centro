@@ -1003,7 +1003,15 @@ function renderTraining() {
  const grid = $('training-grid');
  if (!grid) return;
  const {people} = trainingData();
- const columns = proceduresByName().filter(row => row.showInTraining !== false);
+ const allProcedures = proceduresByName();
+ const columns = allProcedures.filter(row => row.showInTraining !== false);
+ $('training-procedure-list').innerHTML = allProcedures.map(row => {
+  const hidden = row.showInTraining === false;
+  const name = htmlEscape(row.name || 'Procedimiento sin nombre');
+  const label = hidden ? 'Mostrar' : 'Ocultar';
+  return `<li><span>${name}</span><button class="edit-btn" type="button"
+   data-procedure-visibility="${htmlEscape(row.id)}" aria-label="${label}: ${name}">${label}</button></li>`;
+ }).join('') || '<li>El catálogo de procedimientos está vacío.</li>';
  const query = $('training-search').value.trim().toLocaleLowerCase('es');
  const showArchived = $('training-show-inactive').checked;
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
@@ -1054,7 +1062,7 @@ function renderTraining() {
   expired ? `${expired} ${expired === 1 ? 'registro caducado' : 'registros caducados'}` : '',
   expiring ? `${expiring} ${expiring === 1 ? 'registro vence' : 'registros vencen'} hoy o en menos de un mes` : ''
  ].filter(Boolean).join(' · ');
- const empty = '<tr><td class="empty" colspan="' + (Math.max(1, rows.length) + 1) + '">Activa «Mostrar en la matriz» en al menos un procedimiento.</td></tr>';
+ const empty = '<tr><td class="empty" colspan="' + (Math.max(1, rows.length) + 1) + '">Muestra al menos un procedimiento desde «Gestionar procedimientos de la matriz».</td></tr>';
  const peopleHeading = people.length ? 'Sin coincidencias' : 'Sin personal interno registrado';
  grid.innerHTML = `<table class="training-table" style="--training-columns:${Math.max(1, rows.length)}">
   <thead><tr><th scope="col">Procedimiento</th>${heading || `<th scope="col">${peopleHeading}</th>`}</tr></thead>
@@ -1189,7 +1197,7 @@ function renderProcedures(){
  const query=String($('procedure-search')?.value||'').trim().toLocaleLowerCase('es'), filter=$('procedure-status-filter')?.value||'all';
  const rows=proceduresByName().filter(row=>(filter==='all'||String(row.status||'Pendiente')===filter)&&[row.number,row.emocNumber,row.name,row.version,row.author,row.status,row.notes].join(' ').toLocaleLowerCase('es').includes(query));
  const body=$('procedure-table'); if(!body)return;
- body.innerHTML=rows.length?rows.map(row=>{const index=procedureRows.indexOf(row),status=row.status||'Pendiente';return `<tr><td><span class="procedure-number">${htmlEscape(row.number||'Sin indicar')}</span></td><td><span class="procedure-emoc">${htmlEscape(row.emocNumber||'Sin indicar')}</span></td><td><span class="procedure-name">${htmlEscape(row.name||'Sin nombre')}</span>${row.showInTraining === false ? '<small class="procedure-training-note">Oculto en la matriz</small>' : ''}</td><td>${htmlEscape(row.version||'Sin indicar')}</td><td>${htmlEscape(row.author||'Sin indicar')}</td><td><span class="status ${procedureStatusClass(status)}">${htmlEscape(status==='En proceso'?'En curso':status)}</span></td><td>${htmlEscape(row.notes||'Sin comentarios')}</td><td>${row.url?`<a class="center-evidence-link" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir procedimiento en SharePoint" title="Abrir procedimiento en SharePoint">▤</a>`:'<span class="center-evidence-link evidence-missing" role="img" aria-label="Enlace pendiente" title="Enlace pendiente">▤</span>'}</td><td><button class="edit-btn" type="button" onclick="openProcedureEditor(${index})">Editar</button><button class="edit-btn procedure-visibility-button" type="button" data-procedure-visibility="${htmlEscape(row.id)}">${row.showInTraining === false ? 'Mostrar en matriz' : 'Ocultar de matriz'}</button></td></tr>`}).join(''):'<tr><td colspan="9" class="empty">No hay procedimientos que coincidan con los filtros.</td></tr>';
+ body.innerHTML=rows.length?rows.map(row=>{const index=procedureRows.indexOf(row),status=row.status||'Pendiente';return `<tr><td><span class="procedure-number">${htmlEscape(row.number||'Sin indicar')}</span></td><td><span class="procedure-emoc">${htmlEscape(row.emocNumber||'Sin indicar')}</span></td><td><span class="procedure-name">${htmlEscape(row.name||'Sin nombre')}</span>${row.showInTraining === false ? '<small class="procedure-training-note">Oculto en la matriz</small>' : ''}</td><td>${htmlEscape(row.version||'Sin indicar')}</td><td>${htmlEscape(row.author||'Sin indicar')}</td><td><span class="status ${procedureStatusClass(status)}">${htmlEscape(status==='En proceso'?'En curso':status)}</span></td><td>${htmlEscape(row.notes||'Sin comentarios')}</td><td>${row.url?`<a class="center-evidence-link" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir procedimiento en SharePoint" title="Abrir procedimiento en SharePoint">▤</a>`:'<span class="center-evidence-link evidence-missing" role="img" aria-label="Enlace pendiente" title="Enlace pendiente">▤</span>'}</td><td><button class="edit-btn" type="button" onclick="openProcedureEditor(${index})">Editar</button></td></tr>`}).join(''):'<tr><td colspan="9" class="empty">No hay procedimientos que coincidan con los filtros.</td></tr>';
  if($('procedure-hero-summary'))$('procedure-hero-summary').textContent=`· ${rows.length} visibles${procedureRows.filter(row=>(row.status||'Pendiente')==='Pendiente').length?` · ${procedureRows.filter(row=>(row.status||'Pendiente')==='Pendiente').length} pendientes`:''}`;
  $('procedure-count').textContent=`${rows.length} procedimientos`;
 }
@@ -1199,7 +1207,7 @@ async function toggleProcedureVisibility(button) {
  const current = procedureRows.find(row => row.id === id);
  if (!current) return;
  const showInTraining = current.showInTraining === false;
- const feedback = $('procedure-visibility-feedback');
+ const feedback = $('training-visibility-feedback');
  editorBusy = true;
  button.disabled = true;
  feedback.textContent = 'Guardando visibilidad…';
@@ -1213,7 +1221,7 @@ async function toggleProcedureVisibility(button) {
   const confirmed = await writeDocument('appState', 'main', changes, latest.revision, false, Object.keys(changes));
   applyConfirmedDocument(confirmed);
   feedback.textContent = showInTraining ? 'Procedimiento visible en la matriz.' : 'Procedimiento oculto en la matriz.';
-  [...$('procedure-table').querySelectorAll('[data-procedure-visibility]')]
+  [...$('training-procedure-list').querySelectorAll('[data-procedure-visibility]')]
    .find(action => action.dataset.procedureVisibility === id)?.focus();
  } catch (error) {
   feedback.textContent = error.message === 'CONFLICT'
@@ -1224,7 +1232,7 @@ async function toggleProcedureVisibility(button) {
   button.disabled = false;
  }
 }
-$('procedure-table')?.addEventListener('click', event => {
+$('training-procedure-list')?.addEventListener('click', event => {
  const button = event.target.closest('[data-procedure-visibility]');
  if (button) toggleProcedureVisibility(button);
 });
