@@ -1025,8 +1025,8 @@ function renderTraining() {
    let cardStatus = '';
    const statuses = Object.entries(TRAINING_PHASES).map(([key, phase]) => {
     const {state, date} = trainingPhase(record, key);
-    const formatted = date ? trainingDateLabel(date) : '';
-    const completed = state === 'completed' || state === 'apto';
+    const formatted = key === 'theory' && date ? trainingDateLabel(date) : '';
+    const completed = key === 'theory' && state === 'completed';
     const expiry = completed ? trainingExpiry(date, today) : null;
     const label = phase.states[state] || TRAINING_PREVIOUS_QUALIFICATION[state];
     let expiryLabel = '';
@@ -1038,7 +1038,7 @@ function renderTraining() {
       expiryLabel = `<small class="training-expiry expired">Caducó el ${when}</small>`;
      } else if (expiry.date < warningLimit) {
       expiring++;
-      if (cardStatus !== 'expired') cardStatus = 'soon';
+      cardStatus = 'soon';
       expiryLabel = `<small class="training-expiry soon">${expiry.days === 0 ? `Caduca hoy · ${when}` : `Próxima: ${when}`}</small>`;
      } else expiryLabel = `<small>Próxima: ${when}</small>`;
     } else if (completed) expiryLabel = '<small>Falta fecha de realización</small>';
@@ -1078,12 +1078,15 @@ function openTrainingEditor(mode, personId, procedureId) {
    const {state, date} = trainingPhase(record, key);
    const choices = {...phase.states};
    if (!Object.hasOwn(choices, state)) choices[state] = TRAINING_PREVIOUS_QUALIFICATION[state];
-   const expiry = trainingExpiry(date, madridDateKey(new Date()));
+   const expiry = key === 'theory' && state === 'completed' ? trainingExpiry(date, madridDateKey(new Date())) : null;
+   const dateField = key === 'theory'
+    ? `<label>Fecha de realización<input type="date" name="theoryDate" value="${htmlEscape(date)}"></label>`
+    : '';
    return `<fieldset class="editor-wide training-phase-fields"><legend>${phase.label}</legend>
     <label>Estado<select name="${key}State">${Object.entries(choices).map(([value, label]) => `<option value="${value}" ${value === state ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
-    <label>Fecha de realización<input type="date" name="${key}Date" value="${htmlEscape(date)}"></label>${expiry && (state === 'completed' || state === 'apto') ? `<small>Caduca el ${trainingDateLabel(expiry.date)}</small>` : ''}</fieldset>`;
+    ${dateField}${expiry ? `<small>Caduca el ${trainingDateLabel(expiry.date)}</small>` : ''}</fieldset>`;
   }).join('');
-  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}<br><small>La teoría realizada y la capacitación apta caducan cinco años después de su fecha de realización.</small></p>${phaseFields}
+  fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}<br><small>La formación teórica caduca cinco años después de su fecha de realización.</small></p>${phaseFields}
    <label class="editor-wide">Enlace al documento firmado
     <input type="url" name="evidenceUrl" value="${htmlEscape(record?.evidenceUrl || '')}" placeholder="https://…sharepoint.com/…" aria-describedby="training-evidence-help">
    </label>
@@ -1124,9 +1127,11 @@ async function saveTrainingEditor(event) {
  if (mode === 'record') {
   const person = training.people.find(row => row.id === personId);
   person.records ??= {};
-  const phases = Object.fromEntries(Object.keys(TRAINING_PHASES).map(key => [
-   key, {state: fields.get(`${key}State`), date: fields.get(`${key}Date`)}
-  ]));
+  const previousQualification = trainingPhase(person.records[procedureId], 'qualification');
+  const phases = {
+   theory: {state: fields.get('theoryState'), date: fields.get('theoryDate')},
+   qualification: {...previousQualification, state: fields.get('qualificationState')}
+  };
   const rawEvidence = String(fields.get('evidenceUrl') || '').trim();
   const evidenceUrl = trainingEvidenceUrl(rawEvidence);
   if (rawEvidence && !evidenceUrl) {
