@@ -494,3 +494,5 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-table .training-cell.soon:hover { background: #ffefc2; }
 .training-table .training-cell.expired, .training-expiry-key.expired { background: #fdeceb; border-color: #e4b7b2; }
 .training-table .training-cell.expired:hover { background: #fbe2df; }
+
+#procedures-view .procedure-visibility-button { display: block; margin-top: 5px; max-width: 100%; white-space: normal; }

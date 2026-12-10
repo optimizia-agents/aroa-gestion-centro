@@ -1189,16 +1189,52 @@ function renderProcedures(){
  const query=String($('procedure-search')?.value||'').trim().toLocaleLowerCase('es'), filter=$('procedure-status-filter')?.value||'all';
  const rows=proceduresByName().filter(row=>(filter==='all'||String(row.status||'Pendiente')===filter)&&[row.number,row.emocNumber,row.name,row.version,row.author,row.status,row.notes].join(' ').toLocaleLowerCase('es').includes(query));
  const body=$('procedure-table'); if(!body)return;
- body.innerHTML=rows.length?rows.map(row=>{const index=procedureRows.indexOf(row),status=row.status||'Pendiente';return `<tr><td><span class="procedure-number">${htmlEscape(row.number||'Sin indicar')}</span></td><td><span class="procedure-emoc">${htmlEscape(row.emocNumber||'Sin indicar')}</span></td><td><span class="procedure-name">${htmlEscape(row.name||'Sin nombre')}</span>${row.showInTraining === false ? '<small class="procedure-training-note">Oculto en la matriz</small>' : ''}</td><td>${htmlEscape(row.version||'Sin indicar')}</td><td>${htmlEscape(row.author||'Sin indicar')}</td><td><span class="status ${procedureStatusClass(status)}">${htmlEscape(status==='En proceso'?'En curso':status)}</span></td><td>${htmlEscape(row.notes||'Sin comentarios')}</td><td>${row.url?`<a class="center-evidence-link" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir procedimiento en SharePoint" title="Abrir procedimiento en SharePoint">▤</a>`:'<span class="center-evidence-link evidence-missing" role="img" aria-label="Enlace pendiente" title="Enlace pendiente">▤</span>'}</td><td><button class="edit-btn" type="button" onclick="openProcedureEditor(${index})">Editar</button></td></tr>`}).join(''):'<tr><td colspan="9" class="empty">No hay procedimientos que coincidan con los filtros.</td></tr>';
+ body.innerHTML=rows.length?rows.map(row=>{const index=procedureRows.indexOf(row),status=row.status||'Pendiente';return `<tr><td><span class="procedure-number">${htmlEscape(row.number||'Sin indicar')}</span></td><td><span class="procedure-emoc">${htmlEscape(row.emocNumber||'Sin indicar')}</span></td><td><span class="procedure-name">${htmlEscape(row.name||'Sin nombre')}</span>${row.showInTraining === false ? '<small class="procedure-training-note">Oculto en la matriz</small>' : ''}</td><td>${htmlEscape(row.version||'Sin indicar')}</td><td>${htmlEscape(row.author||'Sin indicar')}</td><td><span class="status ${procedureStatusClass(status)}">${htmlEscape(status==='En proceso'?'En curso':status)}</span></td><td>${htmlEscape(row.notes||'Sin comentarios')}</td><td>${row.url?`<a class="center-evidence-link" href="${htmlEscape(row.url)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir procedimiento en SharePoint" title="Abrir procedimiento en SharePoint">▤</a>`:'<span class="center-evidence-link evidence-missing" role="img" aria-label="Enlace pendiente" title="Enlace pendiente">▤</span>'}</td><td><button class="edit-btn" type="button" onclick="openProcedureEditor(${index})">Editar</button><button class="edit-btn procedure-visibility-button" type="button" data-procedure-visibility="${htmlEscape(row.id)}">${row.showInTraining === false ? 'Mostrar en matriz' : 'Ocultar de matriz'}</button></td></tr>`}).join(''):'<tr><td colspan="9" class="empty">No hay procedimientos que coincidan con los filtros.</td></tr>';
  if($('procedure-hero-summary'))$('procedure-hero-summary').textContent=`· ${rows.length} visibles${procedureRows.filter(row=>(row.status||'Pendiente')==='Pendiente').length?` · ${procedureRows.filter(row=>(row.status||'Pendiente')==='Pendiente').length} pendientes`:''}`;
  $('procedure-count').textContent=`${rows.length} procedimientos`;
 }
+async function toggleProcedureVisibility(button) {
+ if (editorBusy || !firebaseUser || !appRevision) return;
+ const id = button.dataset.procedureVisibility;
+ const current = procedureRows.find(row => row.id === id);
+ if (!current) return;
+ const showInTraining = current.showInTraining === false;
+ const feedback = $('procedure-visibility-feedback');
+ editorBusy = true;
+ button.disabled = true;
+ feedback.textContent = 'Guardando visibilidad…';
+ try {
+  const latest = await readDocument('appState', 'main');
+  if (!latest?.revision) throw new Error('No se pudo leer el registro de procedimientos.');
+  const rows = Array.isArray(latest.value.procedures) ? latest.value.procedures : DEFAULT_PROCEDURE_ROWS;
+  if (!rows.some(row => row.id === id)) throw new Error('El procedimiento ya no está disponible. Actualiza la lista.');
+  const procedures = rows.map(row => row.id === id ? {...row, showInTraining} : row);
+  const changes = {procedures, updated: new Date().toISOString(), lastMutation: crypto.randomUUID()};
+  const confirmed = await writeDocument('appState', 'main', changes, latest.revision, false, Object.keys(changes));
+  applyConfirmedDocument(confirmed);
+  feedback.textContent = showInTraining ? 'Procedimiento visible en la matriz.' : 'Procedimiento oculto en la matriz.';
+  [...$('procedure-table').querySelectorAll('[data-procedure-visibility]')]
+   .find(action => action.dataset.procedureVisibility === id)?.focus();
+ } catch (error) {
+  feedback.textContent = error.message === 'CONFLICT'
+   ? 'Los datos cambiaron durante el guardado. Vuelve a pulsar la opción.'
+   : error.message;
+ } finally {
+  editorBusy = false;
+  button.disabled = false;
+ }
+}
+$('procedure-table')?.addEventListener('click', event => {
+ const button = event.target.closest('[data-procedure-visibility]');
+ if (button) toggleProcedureVisibility(button);
+});
+
 function openProcedureEditor(index=-1){procedureEditorIndex=index;const row=index<0?{}:procedureRows[index]||{};$('procedure-edit-number').value=row.number||'';$('procedure-edit-emoc').value=row.emocNumber||'';$('procedure-edit-name').value=row.name||'';$('procedure-edit-version').value=row.version||'';$('procedure-edit-author').value=row.author||'';$('procedure-edit-status').value=row.status||'Pendiente';$('procedure-edit-show-training').checked=row.showInTraining!==false;$('procedure-edit-url').value=row.url||'';$('procedure-edit-notes').value=row.notes||'';$('procedure-editor-title').textContent=index<0?'Nuevo procedimiento':'Editar procedimiento';$('delete-procedure-editor').hidden=index<0;$('procedure-editor').classList.add('open');$('procedure-editor').setAttribute('aria-hidden','false');$('procedure-edit-name').focus()}
 function closeProcedureEditor(){if(!$('procedure-editor'))return;$('procedure-editor').classList.remove('open');$('procedure-editor').setAttribute('aria-hidden','true');procedureEditorIndex=-1}
 async function saveProcedureEditor(){
  if(!firebaseUser||!appRevision){showSyncToast('Actualiza los datos de Firebase antes de guardar.');return}
  const name=$('procedure-edit-name').value.trim(),url=$('procedure-edit-url').value.trim(); if(!name){showSyncToast('Escribe el nombre del procedimiento.');return}
- if(url){try{if(new URL(url).protocol!=='https:')throw new Error()}catch{showSyncToast('Añade un enlace HTTPS válido de SharePoint.');return}}
+ if(url && url !== (procedureRows[procedureEditorIndex]?.url || '')){try{if(new URL(url).protocol!=='https:')throw new Error()}catch{showSyncToast('Añade un enlace HTTPS válido de SharePoint.');return}}
  const next=structuredClone(procedureRows),item={id:procedureEditorIndex<0?crypto.randomUUID():(next[procedureEditorIndex]?.id||crypto.randomUUID()),number:$('procedure-edit-number').value.trim(),emocNumber:$('procedure-edit-emoc').value.trim(),name,version:$('procedure-edit-version').value.trim(),author:$('procedure-edit-author').value.trim(),status:$('procedure-edit-status').value,notes:$('procedure-edit-notes').value.trim(),url,showInTraining:$('procedure-edit-show-training').checked};if(procedureEditorIndex<0)next.push(item);else next[procedureEditorIndex]=item;
  const payload=structuredClone(appDocument);payload.procedures=next;payload.updated=new Date().toISOString();payload.lastMutation=crypto.randomUUID();try{const confirmed=await writeDocument('appState','main',payload,appRevision);applyConfirmedDocument(confirmed);closeProcedureEditor();showSyncToast('Procedimiento guardado')}catch(error){showSyncToast(error.message==='CONFLICT'?'Los datos han cambiado. Pulsa Actualizar e inténtalo de nuevo.':'No se ha podido guardar el procedimiento.')}
 }
@@ -1225,10 +1261,12 @@ function mergeConcurrentDocument(latest,next){
  }
  return merged;
 }
-async function writeDocument(collection,id,value,revision,retry=true){
+async function writeDocument(collection,id,value,revision,retry=true,fields=[]){
  if(DEMO_MODE)throw new Error('La demo no permite guardar datos reales.');
  const condition=revision?{'currentDocument.updateTime':revision}:{'currentDocument.exists':'false'};
- const response=await restFetch(documentURL(collection,id)+'?'+new URLSearchParams(condition),{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fireFields(value)})});
+ const params = new URLSearchParams(condition);
+ for (const field of fields) params.append('updateMask.fieldPaths',field);
+ const response=await restFetch(documentURL(collection,id)+'?'+params,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({fields:fireFields(value)})});
  if(!response.ok){
   let firebaseDetail='';try{firebaseDetail=await response.clone().text()}catch(detailError){}
   const versionConflict=[409,412].includes(response.status)||(response.status===400&&/FAILED_PRECONDITION|stored version|required base version/i.test(firebaseDetail));
