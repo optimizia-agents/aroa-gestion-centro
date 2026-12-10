@@ -380,15 +380,11 @@
 
         <section id="training-view" class="view">
           <div class="hero-row">
-            <div><h2>Matriz de formación</h2><p>Seguimiento de la formación por persona y procedimiento.</p></div>
-            <div class="hero-actions">
-              <button type="button" class="secondary" id="training-procedures">Elegir procedimientos</button>
-              <button type="button" class="primary" id="training-new-person">＋ Añadir persona</button>
-            </div>
+            <div><h2>Matriz de formación</h2><p>El personal interno y los procedimientos nuevos aparecen automáticamente.</p></div>
           </div>
           <div class="toolbar">
             <div class="search"><span aria-hidden="true">⌕</span><input id="training-search" aria-label="Buscar persona" placeholder="Buscar persona"></div>
-            <label class="training-check"><input id="training-show-inactive" type="checkbox"> Mostrar personas archivadas</label>
+            <label class="training-check"><input id="training-show-inactive" type="checkbox" checked> Mostrar personas archivadas</label>
           </div>
           <div class="panel">
             <div class="panel-heading"><div><h3>Formación del equipo</h3><p>Selecciona una celda para editar el estado y la fecha.</p></div><span class="count-pill" id="training-count"></span></div>
@@ -556,7 +552,7 @@
 <script>document.body.classList.add('auth-locked')</script>
 <div id="firebase-auth-fallback" class="auth-fallback" role="status" aria-live="polite"><div class="auth-fallback-card"><p class="eyebrow">ACCESO PRIVADO</p><h1>Entrar en Aroa Gestión</h1><p>La pantalla de acceso está tardando en cargar. Tus datos están protegidos y no se ha modificado nada.</p><p class="auth-fallback-status">Pulsa «Reintentar carga» para volver a preparar la aplicación.</p><button type="button" onclick="window.location.reload()">Reintentar carga</button></div></div>
 <script>if(!window.TABLET_MODE){const excel=document.createElement('script');excel.defer=true;excel.src='vendor-xlsx.full.min.js?v=20260918';document.head.append(excel)}</script>
-<script defer src="app.js?v=20261210-procedures-by-name"></script>
+<script defer src="app.js?v=20261210-training-auto-roster"></script>
 
 <style>
 .editor-grid [hidden]{display:none!important}

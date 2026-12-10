@@ -905,35 +905,29 @@ const TRAINING_STATES = {
 let trainingEditor = null;
 
 function trainingData() {
- const {people = [], procedures = {}} = appDocument.training || {};
- return {people, procedures};
-}
-
-function trainingInternalOptions(people) {
+ const saved = appDocument.training || {};
+ const people = [...(saved.people || [])];
  const contacts = appDocument.providerContacts?.[INTERNAL_CONTACTS_KEY] || [];
- const unique = new Map();
  const normalizeName = name => name.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
  for (const contact of contacts) {
   const company = presenceInternalCompany(contact.company);
   if (!company || contact.presenceInternal !== true || !contact.name?.trim()) continue;
   const name = contact.name.trim();
   const key = JSON.stringify([normalizeName(name), company]);
-  const existing = people.find(person => person.internalKey === key ||
+  const index = people.findIndex(person => person.internalKey === key ||
    (contact.id && person.internalContactId === contact.id) ||
    (!person.internalKey && normalizeName(person.name) === normalizeName(name)));
-  if (!existing) unique.set(key, {key, contactId: contact.id, name, company});
+  const identity = {internalKey: key, internalContactId: contact.id || ''};
+  if (index >= 0) people[index] = {...people[index], ...identity};
+  else people.push({id: `internal:${contact.id || key}`, ...identity, name, archived: false, records: {}});
  }
- return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+ return {...saved, people};
 }
 
 function proceduresByName() {
  return [...procedureRows].sort((a, b) => (a.name || '').trim().localeCompare((b.name || '').trim(), 'es', {
   sensitivity: 'base', numeric: true
  }));
-}
-
-function trainingProcedureIncluded(procedure, settings) {
- return settings[procedure.id] ?? (procedure.status === 'Implementado');
 }
 
 function trainingEvidenceUrl(value) {
@@ -949,17 +943,13 @@ function trainingEvidenceUrl(value) {
 function renderTraining() {
  const grid = $('training-grid');
  if (!grid) return;
- const {people, procedures} = trainingData();
- const columns = proceduresByName().filter(row => trainingProcedureIncluded(row, procedures));
+ const {people} = trainingData();
+ const columns = proceduresByName();
  const query = $('training-search').value.trim().toLocaleLowerCase('es');
  const showArchived = $('training-show-inactive').checked;
  const rows = people.filter(row => (showArchived || !row.archived) && row.name.toLocaleLowerCase('es').includes(query))
   .sort((a, b) => a.name.localeCompare(b.name, 'es'));
  $('training-count').textContent = `${rows.length} personas · ${columns.length} procedimientos`;
- if (!rows.length) {
-  grid.innerHTML = `<p class="empty">${people.length ? 'No hay personas que coincidan con los filtros.' : 'Añade la primera persona para empezar a registrar su formación.'}</p>`;
-  return;
- }
  const heading = columns.map(row => {
   const metadata = [row.number, row.version && `Rev. ${row.version}`].filter(Boolean).join(' · ');
   const document = /^https:\/\//i.test(row.url || '')
@@ -976,14 +966,14 @@ function renderTraining() {
    const evidence = trainingEvidenceUrl(record?.evidenceUrl);
    return `<td><button class="edit-btn training-cell" type="button" data-training-person="${personId}" data-training-procedure="${htmlEscape(procedure.id)}" aria-label="${htmlEscape([person.name, procedure.name, TRAINING_STATES[state], date].filter(Boolean).join(' · '))}"><span class="training-state ${state}">${TRAINING_STATES[state]}</span>${date ? `<small>${htmlEscape(date)}</small>` : ''}</button>${evidence ? `<a class="training-document" href="${htmlEscape(evidence)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir evidencia firmada de ${htmlEscape(person.name)} para ${htmlEscape(procedure.name)}">Evidencia firmada ↗</a>` : ''}</td>`;
   }).join('');
-  return `<tr><th scope="row"><button class="edit-btn training-person" type="button" data-training-person="${personId}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>${cells || '<td>Elige los procedimientos que quieras incluir.</td>'}</tr>`;
+  return `<tr><th scope="row"><button class="edit-btn training-person" type="button" data-training-person="${personId}" aria-label="Editar a ${htmlEscape(person.name)}">${htmlEscape(person.name)}</button>${person.archived ? '<small>Archivada</small>' : ''}</th>${cells || '<td>Añade un documento en la pestaña Procedimientos.</td>'}</tr>`;
  }).join('');
- grid.innerHTML = `<table class="training-table"><thead><tr><th scope="col">Persona</th>${heading || '<th scope="col">Procedimientos</th>'}</tr></thead><tbody>${body}</tbody></table>`;
+ grid.innerHTML = `<table class="training-table"><thead><tr><th scope="col">Persona</th>${heading || '<th scope="col">Procedimientos</th>'}</tr></thead><tbody>${body || `<tr><td class="empty" colspan="${Math.max(2, columns.length + 1)}">${people.length ? 'No hay personas que coincidan con los filtros.' : 'Da de alta al personal interno en Registro de presencia.'}</td></tr>`}</tbody></table>`;
 }
 
 function openTrainingEditor(mode, personId, procedureId) {
  if (editorBusy || !firebaseUser || !appRevision) return;
- const {people, procedures} = trainingData();
+ const {people} = trainingData();
  const person = people.find(row => row.id === personId);
  const procedure = procedureRows.find(row => row.id === procedureId);
  if ((personId && !person) || (procedureId && !procedure)) return;
@@ -991,10 +981,7 @@ function openTrainingEditor(mode, personId, procedureId) {
  trainingEditor = {mode, personId, procedureId, revision: appRevision, returnFocus: document.activeElement};
  const fields = $('training-fields');
  $('training-feedback').textContent = '';
- if (mode === 'procedures') {
-  $('training-editor-title').textContent = 'Elegir procedimientos';
-  fields.innerHTML = `<div class="editor-wide training-procedure-options">${proceduresByName().map(row => `<label class="training-check"><input type="checkbox" name="procedure" value="${htmlEscape(row.id)}" ${trainingProcedureIncluded(row, procedures) ? 'checked' : ''}><span>${htmlEscape([row.name, row.number, row.status].filter(Boolean).join(' · '))}</span></label>`).join('') || '<p>Añade primero un documento en la pestaña Procedimientos.</p>'}</div>`;
- } else if (mode === 'record') {
+ if (mode === 'record') {
   const record = person.records?.[procedureId];
   $('training-editor-title').textContent = person.name;
   fields.innerHTML = `<p class="editor-wide">${htmlEscape(procedure.name)}</p>
@@ -1004,13 +991,6 @@ function openTrainingEditor(mode, personId, procedureId) {
     <input type="url" name="evidenceUrl" value="${htmlEscape(record?.evidenceUrl || '')}" placeholder="https://…sharepoint.com/…" aria-describedby="training-evidence-help">
    </label>
    <p class="editor-wide pending-editor-note" id="training-evidence-help">Pega el enlace de SharePoint al documento firmado por los alumnos. Si el mismo documento acredita a varias personas, puedes usar el mismo enlace en sus fichas.</p>`;
- } else if (!person) {
-  $('training-editor-title').textContent = 'Añadir persona';
-  const options = trainingInternalOptions(people);
-  fields.innerHTML = `<label class="editor-wide">Personal interno de Registro de presencia
-   <select name="internal" required><option value="">${options.length ? 'Selecciona una persona' : 'No hay internos disponibles para añadir'}</option>
-   ${options.map(row => `<option value="${htmlEscape(row.key)}">${htmlEscape(row.name)} · ${htmlEscape(row.company)}</option>`).join('')}</select></label>
-   ${options.length ? '' : '<p class="editor-wide">Si falta alguien, dale de alta como interno en Registro de presencia. Las personas archivadas se recuperan desde la matriz.</p>'}`;
  } else {
   $('training-editor-title').textContent = 'Editar persona';
   fields.innerHTML = `<label class="editor-wide">Nombre y apellidos<input type="text" name="name" required maxlength="120" value="${htmlEscape(person?.name || '')}"></label>
@@ -1028,7 +1008,7 @@ function closeTrainingEditor() {
  modal.classList.remove('open');
  modal.setAttribute('aria-hidden', 'true');
  const previous = trainingEditor?.returnFocus;
- (previous?.isConnected ? previous : $('training-new-person')).focus();
+ (previous?.isConnected ? previous : $('training-grid')).focus();
  trainingEditor = null;
 }
 
@@ -1044,13 +1024,7 @@ async function saveTrainingEditor(event) {
  }
  const fields = new FormData(event.currentTarget);
  const training = structuredClone(trainingData());
- if (mode === 'procedures') {
-  const selected = new Set(fields.getAll('procedure'));
-  for (const row of procedureRows) {
-   const included = selected.has(row.id);
-   if (included !== trainingProcedureIncluded(row, training.procedures)) training.procedures[row.id] = included;
-  }
- } else if (mode === 'record') {
+ if (mode === 'record') {
   const person = training.people.find(row => row.id === personId);
   person.records ??= {};
   const state = fields.get('state');
@@ -1063,14 +1037,6 @@ async function saveTrainingEditor(event) {
   }
   if (state === 'pending' && !date && !evidenceUrl) delete person.records[procedureId];
   else person.records[procedureId] = {state, date, ...(evidenceUrl ? {evidenceUrl} : {})};
- } else if (!personId) {
-  const internal = trainingInternalOptions(training.people).find(row => row.key === fields.get('internal'));
-  if (!internal) {
-   feedback.textContent = 'Selecciona una persona interna disponible.';
-   return;
-  }
-  training.people.push({id: crypto.randomUUID(), internalKey: internal.key,
-   internalContactId: internal.contactId || '', name: internal.name, archived: false, records: {}});
  } else {
   const name = fields.get('name').trim();
   if (!name) {
@@ -1104,8 +1070,6 @@ async function saveTrainingEditor(event) {
  }
 }
 
-$('training-new-person')?.addEventListener('click', () => openTrainingEditor('person'));
-$('training-procedures')?.addEventListener('click', () => openTrainingEditor('procedures'));
 $('training-search')?.addEventListener('input', renderTraining);
 $('training-show-inactive')?.addEventListener('change', renderTraining);
 $('training-close')?.addEventListener('click', closeTrainingEditor);
