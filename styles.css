@@ -463,16 +463,17 @@ body[data-sync="error"] .sync-dot,body[data-sync="error"] .pulse{background:#df9
 .training-cell { width: 100%; display: grid; justify-items: start; gap: 5px; text-align: left; min-height: 48px; }
 .training-cell small { margin: 0; }
 .training-state { border-radius: 12px; padding: 3px 8px; background: #eef2f5; color: #344853; }
-.training-state.apto { background: #dcf4e4; color: #1b643c; }
-.training-state.formacion { background: #e0efff; color: #184e82; }
-.training-state.practicas { background: #fff1d2; color: #79500b; }
+.training-state.apto, .training-state.completed { background: #82ca3f; color: #17290f; }
+.training-state.practicas { background: #fdb409; color: #332305; }
+.training-state.formacion { background: #fb0007; color: #190000; }
+.training-state.notApt { background: #8b2723; color: #fff; }
+.training-legend { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; font-size: 12px; }
+.training-cell .training-state { min-width: 76px; text-align: center; font-weight: 750; }
 .training-check, .editor-grid label.training-check { display: flex; align-items: flex-start; gap: 8px; }
 .training-check input[type="checkbox"] { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 1px 0 0; flex: none; }
 .training-procedure-options { max-height: 42vh; overflow-y: auto; display: grid; gap: 12px; padding: 4px; }
 
 .training-phase { display: grid; justify-items: start; gap: 2px; font-size: 11px; }
 .training-phase + .training-phase { margin-top: 4px; }
-.training-state.completed { background: #dcf4e4; color: #1b643c; }
-.training-state.notApt { background: #fce8e7; color: #8b2723; }
 .training-phase-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; min-width: 0; border: 1px solid #d9e7e3; border-radius: 8px; }
 .training-phase-fields legend { color: #225663; font-weight: 700; }
