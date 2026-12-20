@@ -799,11 +799,38 @@ element('add-person').addEventListener('click', () => {
   if (addingPerson) element('new-name').focus({preventScroll: true});
 });
 
-function showConfirmation(entry, timestamp) {
+function playPresenceAlert() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    const start = context.currentTime;
+    // Two soft notes make the alert easy to notice without sounding like an alarm.
+    [[660, 0], [880, 0.16]].forEach(([frequency, offset]) => {
+      const oscillator = context.createOscillator();
+      const volume = context.createGain();
+      oscillator.type = 'sine';
+      oscillator.frequency.value = frequency;
+      volume.gain.setValueAtTime(0.0001, start + offset);
+      volume.gain.exponentialRampToValueAtTime(0.12, start + offset + 0.02);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.14);
+      oscillator.connect(volume);
+      volume.connect(context.destination);
+      oscillator.start(start + offset);
+      oscillator.stop(start + offset + 0.15);
+    });
+    setTimeout(() => context.close().catch(() => {}), 700);
+  } catch (error) {
+    // Audio can be unavailable or blocked by the browser; the visual confirmation remains.
+    console.info('No se pudo reproducir el aviso sonoro de presencia', error);
+  }
+}
+
+function showConfirmation(entry, timestamp, name) {
   element('terminal').hidden = true;
   element('preview-nav').hidden = true;
   const title = element('confirmation-title');
-  title.textContent = entry ? '✓ Entrada registrada' : '✓ Salida registrada';
+  title.textContent = `${entry ? '✓ Entrada registrada' : '✓ Salida registrada'}: ${name}`;
   element('confirmation-time').textContent = timestamp ? timeOf(timestamp) : '';
   element('confirmation').hidden = false;
   title.focus();
@@ -857,7 +884,7 @@ element('movement').addEventListener('submit', async event => {
       correctPending: current ? current.entry : ''});
     clearEntryDetails();
     loadPeople();
-    showConfirmation(entry, savedAt);
+    showConfirmation(entry, savedAt, name);
   } catch (error) {
     message.textContent = error.message;
   } finally {
